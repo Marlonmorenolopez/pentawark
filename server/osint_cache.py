@@ -17,14 +17,14 @@ import json
 import logging
 from typing import Optional
 
-logger = logging.getLogger('securescan.osint_cache')
+logger = logging.getLogger("pentawark.osint_cache")
 
-_PREFIX = 'osint-cache'
+_PREFIX = "osint-cache"
 
 
 def _norm_key(kind: str, value: str) -> str:
-    normalized = (value or '').strip().lower()
-    digest = hashlib.sha256(normalized.encode('utf-8')).hexdigest()
+    normalized = (value or "").strip().lower()
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
     return f"{_PREFIX}:{kind}:{digest}"
 
 
@@ -42,7 +42,9 @@ def get(redis_client, kind: str, value: str) -> Optional[dict]:
 
 def set(redis_client, kind: str, value: str, result: dict, ttl_seconds: int) -> None:
     try:
-        redis_client.setex(_norm_key(kind, value), ttl_seconds, json.dumps(result, default=str))
+        redis_client.setex(
+            _norm_key(kind, value), ttl_seconds, json.dumps(result, default=str)
+        )
     except Exception as e:
         logger.warning("Fallo escribiendo caché OSINT (%s): %s", kind, e)
 

@@ -1,29 +1,50 @@
-'use client'
-// app/docs/page.tsx — PentaWark v5.0
+"use client";
+// app/docs/page.tsx — PentaWark 
 // Pestaña "Proyecto de Grado" con visor Markdown completo integrado
 
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useEffect, useCallback } from "react";
 import {
-  BookOpen, Code2, Layers, Search,
-  FileText, ChevronRight, ExternalLink, Shield,
-  X, GraduationCap, ScrollText, Scale, Rocket, Presentation,
-  ChevronDown, ChevronUp, BookMarked, ArrowLeft, Loader2,
-  AlertTriangle, List,
-} from 'lucide-react'
-import Link from 'next/link'
-import { useTranslations } from 'next-intl'
-import { motion, useReducedMotion, AnimatePresence } from 'framer-motion'
-import { Input } from '@/components/ui/input'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Header }      from '@/components/header'
-import { CyberCard }   from '@/components/cyber/CyberCard'
-import { CyberPanel }  from '@/components/cyber/CyberPanel'
-import { CyberButton } from '@/components/cyber/CyberButton'
-import { CyberBadge }  from '@/components/cyber/CyberBadge'
-import { cn } from '@/lib/utils'
-import { fadeIn, slideInUp, staggerContainer, staggerItem, getVariants } from '@/lib/motion'
-import { getToolDocs, type TFunc } from '@/lib/tool-docs'
-
+  BookOpen,
+  Code2,
+  Layers,
+  Search,
+  FileText,
+  ChevronRight,
+  ExternalLink,
+  Shield,
+  X,
+  GraduationCap,
+  ScrollText,
+  Scale,
+  Rocket,
+  Presentation,
+  ChevronDown,
+  ChevronUp,
+  BookMarked,
+  ArrowLeft,
+  Loader2,
+  AlertTriangle,
+  List,
+} from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Header } from "@/components/header";
+import { CyberCard } from "@/components/cyber/CyberCard";
+import { CyberPanel } from "@/components/cyber/CyberPanel";
+import { CyberButton } from "@/components/cyber/CyberButton";
+import { CyberBadge } from "@/components/cyber/CyberBadge";
+import { cn } from "@/lib/utils";
+import {
+  fadeIn,
+  slideInUp,
+  staggerContainer,
+  staggerItem,
+  getVariants,
+} from "@/lib/motion";
+import { getToolDocs, type TFunc } from "@/lib/tool-docs";
 
 // ─── Parser Markdown liviano (sin dependencias externas) ─────────────────────
 // Convierte Markdown a HTML de forma segura para mostrar en el visor.
@@ -31,93 +52,112 @@ import { getToolDocs, type TFunc } from '@/lib/tool-docs'
 function parseMarkdown(md: string): string {
   let html = md
     // Escapar caracteres HTML peligrosos primero
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
   // Bloques de código (``` ... ```)
-  html = html.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) =>
-    `<pre class="md-pre"><code class="md-code${lang ? ` lang-${lang}` : ''}">${code.trim()}</code></pre>`
-  )
+  html = html.replace(
+    /```(\w*)\n?([\s\S]*?)```/g,
+    (_, lang, code) =>
+      `<pre class="md-pre"><code class="md-code${lang ? ` lang-${lang}` : ""}">${code.trim()}</code></pre>`,
+  );
 
   // Código inline (`...`)
-  html = html.replace(/`([^`\n]+)`/g,
-    '<code class="md-inline-code">$1</code>'
-  )
+  html = html.replace(/`([^`\n]+)`/g, '<code class="md-inline-code">$1</code>');
 
   // Tablas — detectar bloques de tabla completos
-  html = html.replace(
-    /((?:\|[^\n]+\|\n)+)/g,
-    (block) => {
-      const rows = block.trim().split('\n').filter(r => r.trim())
-      if (rows.length < 2) return block
-      const isSep = (r: string) => /^\|[\s\-:|]+\|/.test(r)
-      let result = '<div class="md-table-wrap"><table class="md-table">'
-      let inBody = false
-      rows.forEach((row, i) => {
-        if (isSep(row)) { inBody = true; return }
-        const cells = row.split('|').filter((_, ci) => ci > 0 && ci < row.split('|').length - 1)
-        const tag = (!inBody && i === 0) ? 'th' : 'td'
-        const tr = cells.map(c => `<${tag} class="md-td">${c.trim()}</${tag}>`).join('')
-        if (!inBody && i === 0) result += `<thead><tr>${tr}</tr></thead><tbody>`
-        else result += `<tr>${tr}</tr>`
-      })
-      result += '</tbody></table></div>'
-      return result
-    }
-  )
+  html = html.replace(/((?:\|[^\n]+\|\n)+)/g, (block) => {
+    const rows = block
+      .trim()
+      .split("\n")
+      .filter((r) => r.trim());
+    if (rows.length < 2) return block;
+    const isSep = (r: string) => /^\|[\s\-:|]+\|/.test(r);
+    let result = '<div class="md-table-wrap"><table class="md-table">';
+    let inBody = false;
+    rows.forEach((row, i) => {
+      if (isSep(row)) {
+        inBody = true;
+        return;
+      }
+      const cells = row
+        .split("|")
+        .filter((_, ci) => ci > 0 && ci < row.split("|").length - 1);
+      const tag = !inBody && i === 0 ? "th" : "td";
+      const tr = cells
+        .map((c) => `<${tag} class="md-td">${c.trim()}</${tag}>`)
+        .join("");
+      if (!inBody && i === 0) result += `<thead><tr>${tr}</tr></thead><tbody>`;
+      else result += `<tr>${tr}</tr>`;
+    });
+    result += "</tbody></table></div>";
+    return result;
+  });
 
   // Separadores ---
-  html = html.replace(/^---+$/gm, '<hr class="md-hr" />')
+  html = html.replace(/^---+$/gm, '<hr class="md-hr" />');
 
   // Encabezados (H1–H4)
-  html = html.replace(/^#### (.+)$/gm, '<h4 class="md-h4">$1</h4>')
-  html = html.replace(/^### (.+)$/gm, '<h3 class="md-h3">$1</h3>')
-  html = html.replace(/^## (.+)$/gm, '<h2 class="md-h2">$1</h2>')
-  html = html.replace(/^# (.+)$/gm, '<h1 class="md-h1">$1</h1>')
+  html = html.replace(/^#### (.+)$/gm, '<h4 class="md-h4">$1</h4>');
+  html = html.replace(/^### (.+)$/gm, '<h3 class="md-h3">$1</h3>');
+  html = html.replace(/^## (.+)$/gm, '<h2 class="md-h2">$1</h2>');
+  html = html.replace(/^# (.+)$/gm, '<h1 class="md-h1">$1</h1>');
 
   // Blockquotes (> ...)
-  html = html.replace(/^&gt; (.+)$/gm, '<blockquote class="md-blockquote">$1</blockquote>')
+  html = html.replace(
+    /^&gt; (.+)$/gm,
+    '<blockquote class="md-blockquote">$1</blockquote>',
+  );
 
   // Listas no ordenadas
   html = html.replace(/((?:^[-*+] .+\n?)+)/gm, (block) => {
-    const items = block.trim().split('\n')
-      .map(l => l.replace(/^[-*+] /, '').trim())
+    const items = block
+      .trim()
+      .split("\n")
+      .map((l) => l.replace(/^[-*+] /, "").trim())
       .filter(Boolean)
-      .map(l => `<li class="md-li">${l}</li>`)
-      .join('')
-    return `<ul class="md-ul">${items}</ul>`
-  })
+      .map((l) => `<li class="md-li">${l}</li>`)
+      .join("");
+    return `<ul class="md-ul">${items}</ul>`;
+  });
 
   // Listas ordenadas
   html = html.replace(/((?:^\d+\. .+\n?)+)/gm, (block) => {
-    const items = block.trim().split('\n')
-      .map(l => l.replace(/^\d+\. /, '').trim())
+    const items = block
+      .trim()
+      .split("\n")
+      .map((l) => l.replace(/^\d+\. /, "").trim())
       .filter(Boolean)
-      .map(l => `<li class="md-li">${l}</li>`)
-      .join('')
-    return `<ol class="md-ol">${items}</ol>`
-  })
+      .map((l) => `<li class="md-li">${l}</li>`)
+      .join("");
+    return `<ol class="md-ol">${items}</ol>`;
+  });
 
   // Negrita y cursiva
-  html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
-  html = html.replace(/\*\*(.+?)\*\*/g, '<strong class="md-strong">$1</strong>')
-  html = html.replace(/\*(.+?)\*/g, '<em class="md-em">$1</em>')
+  html = html.replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>");
+  html = html.replace(
+    /\*\*(.+?)\*\*/g,
+    '<strong class="md-strong">$1</strong>',
+  );
+  html = html.replace(/\*(.+?)\*/g, '<em class="md-em">$1</em>');
 
   // Links
-  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g,
-    '<a class="md-link" href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
-  )
+  html = html.replace(
+    /\[([^\]]+)\]\(([^)]+)\)/g,
+    '<a class="md-link" href="$2" target="_blank" rel="noopener noreferrer">$1</a>',
+  );
 
   // Emojis en bloques de notas (> ⚠️ ... y > 💡 ...)
   // ya cubiertos por blockquote arriba
 
   // Párrafos — líneas sueltas que no son tags
-  html = html.replace(/^(?!<[a-z]|#{1,4} |- |\d+\. |\s*$)(.+)$/gm,
-    '<p class="md-p">$1</p>'
-  )
+  html = html.replace(
+    /^(?!<[a-z]|#{1,4} |- |\d+\. |\s*$)(.+)$/gm,
+    '<p class="md-p">$1</p>',
+  );
 
-  return html
+  return html;
 }
 
 // ─── Estilos CSS para el visor Markdown ──────────────────────────────────────
@@ -171,80 +211,80 @@ const MARKDOWN_STYLES = `
   .md-td { padding: 0.6rem 0.85rem; border-bottom: 1px solid hsl(var(--border)); color: hsl(var(--muted-foreground)); vertical-align: top; }
   .md-table tbody tr:last-child td { border-bottom: none; }
   .md-table tbody tr:hover { background: rgba(var(--cyber-accent-rgb), 0.03); }
-`
+`;
 
 // ─── Metadatos de los 4 documentos ──────────────────────────────────────────
 
 const PROJECT_DOCS = [
   {
-    id:       'technical',
-    file:     'DOCUMENTACION_TECNICA_COMPLETA.md',
-    icon:     BookMarked,
-    color:    '#00e5a0',
-    badge:    'Técnico',
-    title:    'Documentación Técnica Completa',
-    subtitle: 'Arquitectura · Módulos · API · Stack tecnológico',
+    id: "technical",
+    file: "DOCUMENTACION_TECNICA_COMPLETA.md",
+    icon: BookMarked,
+    color: "#00e5a0",
+    badge: "Técnico",
+    title: "Documentación Técnica Completa",
+    subtitle: "Arquitectura · Módulos · API · Stack tecnológico",
     description:
-      'Arquitectura en 3 capas, pipeline de 11 pasos, los 11 módulos de seguridad, API REST, infraestructura Docker, sistema de puntuación y las ~24.000 líneas de código del proyecto.',
+      "Arquitectura en 3 capas, pipeline de 11 pasos, los 11 módulos de seguridad, API REST, infraestructura Docker, sistema de puntuación y las ~24.000 líneas de código del proyecto.",
     stats: [
-      { label: 'Secciones',     value: '18'     },
-      { label: 'Líneas código', value: '23.902' },
-      { label: 'Herramientas',  value: '11'     },
-      { label: 'Servicios',     value: '10'     },
+      { label: "Secciones", value: "18" },
+      { label: "Líneas código", value: "23.902" },
+      { label: "Herramientas", value: "11" },
+      { label: "Servicios", value: "10" },
     ],
   },
   {
-    id:       'ethics',
-    file:     'ETICA_Y_LEGALIDAD.md',
-    icon:     Scale,
-    color:    '#3b9fff',
-    badge:    'Legal',
-    title:    'Ética y Legalidad',
-    subtitle: 'Marco legal colombiano · Uso responsable',
+    id: "ethics",
+    file: "ETICA_Y_LEGALIDAD.md",
+    icon: Scale,
+    color: "#3b9fff",
+    badge: "Legal",
+    title: "Ética y Legalidad",
+    subtitle: "Marco legal colombiano · Uso responsable",
     description:
-      'Ley 1273 de 2009, controles técnicos programados en el código, usos autorizados y no autorizados, divulgación responsable y estándares internacionales EC-Council, (ISC)², OWASP y NIST.',
+      "Ley 1273 de 2009, controles técnicos programados en el código, usos autorizados y no autorizados, divulgación responsable y estándares internacionales EC-Council, (ISC)², OWASP y NIST.",
     stats: [
-      { label: 'Secciones',      value: '14'  },
-      { label: 'Arts. legales',  value: '8+'  },
-      { label: 'Controles',      value: '12'  },
-      { label: 'Estándares',     value: '6'   },
+      { label: "Secciones", value: "14" },
+      { label: "Arts. legales", value: "8+" },
+      { label: "Controles", value: "12" },
+      { label: "Estándares", value: "6" },
     ],
   },
   {
-    id:       'deployment',
-    file:     'GUIA_DESPLIEGUE_SECURESCAN_PRO_v5.md',
-    icon:     Rocket,
-    color:    '#ffb800',
-    badge:    'Despliegue',
-    title:    'Guía de Despliegue Completa',
-    subtitle: 'Linux · Windows 11 · Paso a paso',
+    id: "deployment",
+    file: "GUIA_DESPLIEGUE_pentawark_PRO_v5.md",
+    icon: Rocket,
+    color: "#ffb800",
+    badge: "Despliegue",
+    title: "Guía de Despliegue Completa",
+    subtitle: "Linux · Windows 11 · Paso a paso",
     description:
-      'Instalación paso a paso en Kali Linux, Ubuntu y Windows 11. Incluye configuración del .env, instalación automática con start.sh y solución a los 10 problemas más frecuentes.',
+      "Instalación paso a paso en Kali Linux, Ubuntu y Windows 11. Incluye configuración del .env, instalación automática con start.sh y solución a los 10 problemas más frecuentes.",
     stats: [
-      { label: 'Secciones',  value: '18'  },
-      { label: 'SOs',        value: '5'   },
-      { label: 'Bugs doc.',  value: '35+' },
-      { label: 'Comandos',   value: '60+' },
+      { label: "Secciones", value: "18" },
+      { label: "SOs", value: "5" },
+      { label: "Bugs doc.", value: "35+" },
+      { label: "Comandos", value: "60+" },
     ],
   },
   {
-    id:       'presentation',
-    file:     'PRESENTACION_PROYECTO_GRADO.md',
-    icon:     Presentation,
-    color:    '#ff6b2b',
-    badge:    'Grado',
-    title:    'Presentación del Proyecto de Grado',
-    subtitle: '19 diapositivas · Notas del orador · 25-30 min',
+    id: "presentation",
+    file: "PRESENTACION_PROYECTO_GRADO.md",
+    icon: Presentation,
+    color: "#ff6b2b",
+    badge: "Grado",
+    title: "Presentación del Proyecto de Grado",
+    subtitle: "19 diapositivas · Notas del orador · 25-30 min",
     description:
-      'Material completo de presentación del proyecto. 19 diapositivas con contenido de pantalla y notas del orador, más 7 preguntas frecuentes con respuestas.',
+      "Material completo de presentación del proyecto. 19 diapositivas con contenido de pantalla y notas del orador, más 7 preguntas frecuentes con respuestas.",
     stats: [
-      { label: 'Diapositivas', value: '19'      },
-      { label: 'Duración',     value: '25-30m'  },
-      { label: 'Preguntas',    value: '7'       },
-      { label: 'Competencias', value: '9'       },
+      { label: "Diapositivas", value: "19" },
+      { label: "Duración", value: "25-30m" },
+      { label: "Preguntas", value: "7" },
+      { label: "Competencias", value: "9" },
     ],
   },
-]
+];
 
 // ─── Visor de documento Markdown ─────────────────────────────────────────────
 
@@ -252,42 +292,54 @@ function MarkdownViewer({
   doc,
   onClose,
 }: {
-  doc: typeof PROJECT_DOCS[0]
-  onClose: () => void
+  doc: (typeof PROJECT_DOCS)[0];
+  onClose: () => void;
 }) {
-  const [content,  setContent]  = useState<string>('')
-  const [loading,  setLoading]  = useState(true)
-  const [error,    setError]    = useState<string | null>(null)
-  const [showToc,  setShowToc]  = useState(false)
-  const [toc,      setToc]      = useState<{ level: number; text: string; id: string }[]>([])
-  const Icon = doc.icon
+  const [content, setContent] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showToc, setShowToc] = useState(false);
+  const [toc, setToc] = useState<{ level: number; text: string; id: string }[]>(
+    [],
+  );
+  const Icon = doc.icon;
 
   useEffect(() => {
-    setLoading(true)
-    setError(null)
+    setLoading(true);
+    setError(null);
     fetch(`/docs/${doc.file}`)
-      .then(r => {
-        if (!r.ok) throw new Error(`No se pudo cargar el documento (${r.status})`)
-        return r.text()
+      .then((r) => {
+        if (!r.ok)
+          throw new Error(`No se pudo cargar el documento (${r.status})`);
+        return r.text();
       })
-      .then(text => {
+      .then((text) => {
         // Extraer índice de encabezados para el TOC
-        const headings: typeof toc = []
-        text.split('\n').forEach(line => {
-          const m = line.match(/^(#{1,3}) (.+)$/)
+        const headings: typeof toc = [];
+        text.split("\n").forEach((line) => {
+          const m = line.match(/^(#{1,3}) (.+)$/);
           if (m) {
-            const id = m[2].toLowerCase().replace(/[^a-z0-9áéíóúüñ ]/g, '').replace(/\s+/g, '-')
-            headings.push({ level: m[1].length, text: m[2], id })
+            const id = m[2]
+              .toLowerCase()
+              .replace(/[^a-z0-9áéíóúüñ ]/g, "")
+              .replace(/\s+/g, "-");
+            headings.push({ level: m[1].length, text: m[2], id });
           }
-        })
-        setToc(headings)
-        setContent(text)
-        setLoading(false)
+        });
+        setToc(headings);
+        setContent(text);
+        setLoading(false);
       })
-      .catch(e => { setError(e.message); setLoading(false) })
-  }, [doc.file])
+      .catch((e) => {
+        setError(e.message);
+        setLoading(false);
+      });
+  }, [doc.file]);
 
-  const html = useMemo(() => (content ? parseMarkdown(content) : ''), [content])
+  const html = useMemo(
+    () => (content ? parseMarkdown(content) : ""),
+    [content],
+  );
 
   return (
     <motion.div
@@ -312,14 +364,21 @@ function MarkdownViewer({
 
         <div
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-          style={{ background: `${doc.color}18`, border: `1px solid ${doc.color}40` }}
+          style={{
+            background: `${doc.color}18`,
+            border: `1px solid ${doc.color}40`,
+          }}
         >
           <Icon className="h-5 w-5" style={{ color: doc.color }} />
         </div>
 
         <div className="min-w-0 flex-1">
-          <h2 className="font-mono text-sm font-bold text-foreground truncate">{doc.title}</h2>
-          <p className="font-mono text-[11px] text-muted-foreground">{doc.subtitle}</p>
+          <h2 className="font-mono text-sm font-bold text-foreground truncate">
+            {doc.title}
+          </h2>
+          <p className="font-mono text-[11px] text-muted-foreground">
+            {doc.subtitle}
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -332,12 +391,12 @@ function MarkdownViewer({
 
           {toc.length > 0 && (
             <button
-              onClick={() => setShowToc(v => !v)}
+              onClick={() => setShowToc((v) => !v)}
               className={cn(
-                'flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors',
+                "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors",
                 showToc
-                  ? 'border-[var(--cyber-accent)] bg-[rgba(var(--cyber-accent-rgb),0.08)] text-[var(--cyber-accent)]'
-                  : 'border-[hsl(var(--border))] text-muted-foreground hover:border-[var(--cyber-accent)] hover:text-[var(--cyber-accent)]'
+                  ? "border-[var(--cyber-accent)] bg-[rgba(var(--cyber-accent-rgb),0.08)] text-[var(--cyber-accent)]"
+                  : "border-[hsl(var(--border))] text-muted-foreground hover:border-[var(--cyber-accent)] hover:text-[var(--cyber-accent)]",
               )}
             >
               <List className="h-3.5 w-3.5" />
@@ -367,17 +426,22 @@ function MarkdownViewer({
                     key={i}
                     href={`#${h.id}`}
                     className={cn(
-                      'block truncate rounded px-2 py-1 font-mono text-xs text-muted-foreground transition-colors hover:text-[var(--cyber-accent)]',
-                      h.level === 1 && 'font-bold text-foreground',
-                      h.level === 2 && 'pl-3',
-                      h.level === 3 && 'pl-5 text-[11px]',
+                      "block truncate rounded px-2 py-1 font-mono text-xs text-muted-foreground transition-colors hover:text-[var(--cyber-accent)]",
+                      h.level === 1 && "font-bold text-foreground",
+                      h.level === 2 && "pl-3",
+                      h.level === 3 && "pl-5 text-[11px]",
                     )}
                     onClick={() => {
-                      const el = document.getElementById(h.id)
-                      el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                      const el = document.getElementById(h.id);
+                      el?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
                     }}
                   >
-                    {h.level > 1 && <span className="mr-1 text-[var(--cyber-accent)]">›</span>}
+                    {h.level > 1 && (
+                      <span className="mr-1 text-[var(--cyber-accent)]">›</span>
+                    )}
                     {h.text}
                   </a>
                 ))}
@@ -391,7 +455,9 @@ function MarkdownViewer({
           {loading && (
             <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] py-24">
               <Loader2 className="h-8 w-8 animate-spin text-[var(--cyber-accent)]" />
-              <p className="font-mono text-sm text-muted-foreground">Cargando documento…</p>
+              <p className="font-mono text-sm text-muted-foreground">
+                Cargando documento…
+              </p>
             </div>
           )}
 
@@ -400,8 +466,10 @@ function MarkdownViewer({
               <AlertTriangle className="h-8 w-8 text-red-400" />
               <p className="font-mono text-sm text-red-400">{error}</p>
               <p className="font-mono text-xs text-muted-foreground">
-                Asegúrate de que el archivo{' '}
-                <code className="text-[var(--cyber-accent)]">/public/docs/{doc.file}</code>{' '}
+                Asegúrate de que el archivo{" "}
+                <code className="text-[var(--cyber-accent)]">
+                  /public/docs/{doc.file}
+                </code>{" "}
                 existe en el proyecto.
               </p>
             </div>
@@ -418,7 +486,7 @@ function MarkdownViewer({
         </div>
       </div>
     </motion.div>
-  )
+  );
 }
 
 // ─── Tarjeta de documento (lista) ────────────────────────────────────────────
@@ -428,11 +496,11 @@ function DocCard({
   onOpen,
   variants,
 }: {
-  doc: typeof PROJECT_DOCS[0]
-  onOpen: () => void
-  variants: import('framer-motion').Variants
+  doc: (typeof PROJECT_DOCS)[0];
+  onOpen: () => void;
+  variants: import("framer-motion").Variants;
 }) {
-  const Icon = doc.icon
+  const Icon = doc.icon;
 
   return (
     <motion.div variants={variants}>
@@ -442,13 +510,19 @@ function DocCard({
         onClick={onOpen}
       >
         {/* Barra de color */}
-        <div className="mb-4 h-1 w-full rounded-full opacity-80" style={{ background: doc.color }} />
+        <div
+          className="mb-4 h-1 w-full rounded-full opacity-80"
+          style={{ background: doc.color }}
+        />
 
         {/* Encabezado */}
         <div className="flex items-start gap-3">
           <div
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110"
-            style={{ background: `${doc.color}18`, border: `1px solid ${doc.color}40` }}
+            style={{
+              background: `${doc.color}18`,
+              border: `1px solid ${doc.color}40`,
+            }}
           >
             <Icon className="h-5 w-5" style={{ color: doc.color }} />
           </div>
@@ -462,7 +536,9 @@ function DocCard({
             <h3 className="mt-1 font-mono text-[0.92rem] font-bold leading-tight text-foreground">
               {doc.title}
             </h3>
-            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{doc.subtitle}</p>
+            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+              {doc.subtitle}
+            </p>
           </div>
         </div>
 
@@ -477,10 +553,20 @@ function DocCard({
             <div
               key={s.label}
               className="rounded-lg p-2 text-center"
-              style={{ background: `${doc.color}0d`, border: `1px solid ${doc.color}20` }}
+              style={{
+                background: `${doc.color}0d`,
+                border: `1px solid ${doc.color}20`,
+              }}
             >
-              <p className="font-mono text-base font-bold" style={{ color: doc.color }}>{s.value}</p>
-              <p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">{s.label}</p>
+              <p
+                className="font-mono text-base font-bold"
+                style={{ color: doc.color }}
+              >
+                {s.value}
+              </p>
+              <p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">
+                {s.label}
+              </p>
             </div>
           ))}
         </div>
@@ -489,7 +575,9 @@ function DocCard({
         <div className="mt-4 flex items-center justify-between border-t border-[hsl(var(--border))] pt-3">
           <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
             <ScrollText className="h-3.5 w-3.5" />
-            <code className="text-[var(--cyber-accent)]">/public/docs/{doc.file}</code>
+            <code className="text-[var(--cyber-accent)]">
+              /public/docs/{doc.file}
+            </code>
           </span>
           <span
             className="flex items-center gap-1 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition-colors"
@@ -501,68 +589,90 @@ function DocCard({
         </div>
       </CyberCard>
     </motion.div>
-  )
+  );
 }
 
 // ─── Datos de herramientas / API / arquitectura (sin cambios) ────────────────
 
 function getApiEndpoints(t: TFunc) {
   return [
-    { method: 'POST', endpoint: '/api/scan', description: t('docs.endpoint1Desc'),
-      body: '{ "target": "https://example.com", "options": { "tools": {...} } }' },
-    { method: 'GET', endpoint: '/api/scan/:jobId/status', description: t('docs.endpoint2Desc'),
-      response: '{ "status": "running", "steps": [...], "progress": 45 }' },
-    { method: 'GET', endpoint: '/api/scan/:scanId/report', description: t('docs.endpoint3Desc'),
-      params: 'format=html|pdf|json|csv' },
-    { method: 'GET', endpoint: '/api/history', description: t('docs.endpoint4Desc'),
-      response: '{ "scans": [...], "total": 25 }' },
-  ]
+    {
+      method: "POST",
+      endpoint: "/api/scan",
+      description: t("docs.endpoint1Desc"),
+      body: '{ "target": "https://example.com", "options": { "tools": {...} } }',
+    },
+    {
+      method: "GET",
+      endpoint: "/api/scan/:jobId/status",
+      description: t("docs.endpoint2Desc"),
+      response: '{ "status": "running", "steps": [...], "progress": 45 }',
+    },
+    {
+      method: "GET",
+      endpoint: "/api/scan/:scanId/report",
+      description: t("docs.endpoint3Desc"),
+      params: "format=html|pdf|json|csv",
+    },
+    {
+      method: "GET",
+      endpoint: "/api/history",
+      description: t("docs.endpoint4Desc"),
+      response: '{ "scans": [...], "total": 25 }',
+    },
+  ];
 }
 
 function getArchSteps(t: TFunc) {
   return [
-    { step: 1, name: 'Wappalyzer', desc: t('docs.archStep1') },
-    { step: 2, name: 'Nmap',       desc: t('docs.archStep2') },
-    { step: 3, name: 'Patator',    desc: t('docs.archStep3') },
-    { step: 4, name: 'Metasploit', desc: t('docs.archStep4') },
-    { step: 5, name: 'ffuf',       desc: t('docs.archStep5') },
-    { step: 6, name: 'Gobuster',   desc: t('docs.archStep6') },
-    { step: 7, name: 'OWASP ZAP',  desc: t('docs.archStep7') },
-    { step: 8, name: 'Nuclei',     desc: t('docs.archStep8') },
-    { step: 9, name: 'SQLMap',     desc: t('docs.archStep9') },
-    { step: 10, name: 'Searchsploit', desc: t('docs.archStep10') },
-  ]
+    { step: 1, name: "Wappalyzer", desc: t("docs.archStep1") },
+    { step: 2, name: "Nmap", desc: t("docs.archStep2") },
+    { step: 3, name: "Patator", desc: t("docs.archStep3") },
+    { step: 4, name: "Metasploit", desc: t("docs.archStep4") },
+    { step: 5, name: "ffuf", desc: t("docs.archStep5") },
+    { step: 6, name: "Gobuster", desc: t("docs.archStep6") },
+    { step: 7, name: "OWASP ZAP", desc: t("docs.archStep7") },
+    { step: 8, name: "Nuclei", desc: t("docs.archStep8") },
+    { step: 9, name: "SQLMap", desc: t("docs.archStep9") },
+    { step: 10, name: "Searchsploit", desc: t("docs.archStep10") },
+  ];
 }
 
 // ─── Página principal ─────────────────────────────────────────────────────────
 
 export default function DocsPage() {
-  const t = useTranslations()
-  const tools        = getToolDocs(t)
-  const apiEndpoints = getApiEndpoints(t)
-  const archSteps    = getArchSteps(t)
-  const prefersReduced = useReducedMotion() ?? false
-  const sv = (v: Parameters<typeof getVariants>[0]) => getVariants(v, prefersReduced)
+  const t = useTranslations();
+  const tools = getToolDocs(t);
+  const apiEndpoints = getApiEndpoints(t);
+  const archSteps = getArchSteps(t);
+  const prefersReduced = useReducedMotion() ?? false;
+  const sv = (v: Parameters<typeof getVariants>[0]) =>
+    getVariants(v, prefersReduced);
 
-  const [search,      setSearch]      = useState('')
-  const [activeDoc,   setActiveDoc]   = useState<typeof PROJECT_DOCS[0] | null>(null)
+  const [search, setSearch] = useState("");
+  const [activeDoc, setActiveDoc] = useState<(typeof PROJECT_DOCS)[0] | null>(
+    null,
+  );
 
   const filteredTools = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return tools
-    return tools.filter(t =>
-      t.name.toLowerCase().includes(q) ||
-      t.description.toLowerCase().includes(q) ||
-      t.features.some(f => f.toLowerCase().includes(q))
-    )
-  }, [tools, search])
+    const q = search.trim().toLowerCase();
+    if (!q) return tools;
+    return tools.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.features.some((f) => f.toLowerCase().includes(q)),
+    );
+  }, [tools, search]);
 
   // Cerrar visor al presionar ESC
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setActiveDoc(null) }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [])
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveDoc(null);
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -570,25 +680,36 @@ export default function DocsPage() {
 
       <main className="flex-1 py-8">
         <div className="container mx-auto space-y-8 px-4">
-
-          <motion.div variants={sv(slideInUp)} initial="hidden" animate="visible">
+          <motion.div
+            variants={sv(slideInUp)}
+            initial="hidden"
+            animate="visible"
+          >
             <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
               <BookOpen className="h-6 w-6 text-[var(--cyber-accent)]" />
-              {t('docs.pageTitle')}
+              {t("docs.pageTitle")}
             </h1>
             <p className="mt-1 font-mono text-sm text-muted-foreground">
-              {t('docs.pageSubtitle')}
+              {t("docs.pageSubtitle")}
             </p>
           </motion.div>
 
           <Tabs defaultValue="tools" className="space-y-6">
             <TabsList className="h-auto flex-wrap gap-2 bg-transparent p-0">
               {[
-                { value: 'tools',        icon: Code2,          label: t('docs.tabTools') },
-                { value: 'api',          icon: FileText,       label: t('docs.tabApi') },
-                { value: 'architecture', icon: Layers,         label: t('docs.tabArchitecture') },
-                { value: 'project',      icon: GraduationCap,  label: 'Proyecto de Grado' },
-              ].map(tab => (
+                { value: "tools", icon: Code2, label: t("docs.tabTools") },
+                { value: "api", icon: FileText, label: t("docs.tabApi") },
+                {
+                  value: "architecture",
+                  icon: Layers,
+                  label: t("docs.tabArchitecture"),
+                },
+                {
+                  value: "project",
+                  icon: GraduationCap,
+                  label: "Proyecto de Grado",
+                },
+              ].map((tab) => (
                 <TabsTrigger
                   key={tab.value}
                   value={tab.value}
@@ -603,12 +724,22 @@ export default function DocsPage() {
             {/* ── TAB: Herramientas ─────────────────────────────────────── */}
             <TabsContent value="tools" className="space-y-6">
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_1fr]">
-                <motion.aside variants={sv(fadeIn)} initial="hidden" animate="visible" className="hidden lg:block">
+                <motion.aside
+                  variants={sv(fadeIn)}
+                  initial="hidden"
+                  animate="visible"
+                  className="hidden lg:block"
+                >
                   <div className="sticky top-20 space-y-1 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-3">
-                    <p className="mb-2 px-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Índice</p>
-                    {tools.map(tool => (
-                      <a key={tool.id} href={`#${tool.id}`}
-                        className="flex items-center gap-2 rounded-md px-2 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:bg-[rgba(var(--cyber-accent-rgb),0.08)] hover:text-[var(--cyber-accent)]">
+                    <p className="mb-2 px-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                      Índice
+                    </p>
+                    {tools.map((tool) => (
+                      <a
+                        key={tool.id}
+                        href={`#${tool.id}`}
+                        className="flex items-center gap-2 rounded-md px-2 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:bg-[rgba(var(--cyber-accent-rgb),0.08)] hover:text-[var(--cyber-accent)]"
+                      >
                         <tool.icon className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{tool.name}</span>
                       </a>
@@ -617,26 +748,48 @@ export default function DocsPage() {
                 </motion.aside>
 
                 <div className="space-y-6">
-                  <motion.div variants={sv(fadeIn)} initial="hidden" animate="visible" className="relative">
+                  <motion.div
+                    variants={sv(fadeIn)}
+                    initial="hidden"
+                    animate="visible"
+                    className="relative"
+                  >
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input value={search} onChange={e => setSearch(e.target.value)}
-                      placeholder={t('docs.searchPlaceholder')}
-                      className="border-[hsl(var(--border))] bg-[hsl(var(--card))] pl-9 pr-9 font-mono text-sm" />
+                    <Input
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder={t("docs.searchPlaceholder")}
+                      className="border-[hsl(var(--border))] bg-[hsl(var(--card))] pl-9 pr-9 font-mono text-sm"
+                    />
                     {search && (
-                      <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                      <button
+                        onClick={() => setSearch("")}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      >
                         <X className="h-4 w-4" />
                       </button>
                     )}
-                    {search && <p className="mt-2 font-mono text-xs text-muted-foreground">{filteredTools.length} de {tools.length} herramientas</p>}
+                    {search && (
+                      <p className="mt-2 font-mono text-xs text-muted-foreground">
+                        {filteredTools.length} de {tools.length} herramientas
+                      </p>
+                    )}
                   </motion.div>
 
                   {filteredTools.length === 0 ? (
                     <div className="rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] py-12 text-center">
                       <Search className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />
-                      <p className="text-sm text-muted-foreground">{t('docs.searchNoResults', { query: search })}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {t("docs.searchNoResults", { query: search })}
+                      </p>
                     </div>
                   ) : (
-                    <motion.div className="space-y-6" variants={sv(staggerContainer)} initial="hidden" animate="visible">
+                    <motion.div
+                      className="space-y-6"
+                      variants={sv(staggerContainer)}
+                      initial="hidden"
+                      animate="visible"
+                    >
                       {filteredTools.map((tool) => (
                         <motion.div key={tool.id} variants={sv(staggerItem)}>
                           <CyberCard glow id={tool.id} className="scroll-mt-20">
@@ -646,30 +799,48 @@ export default function DocsPage() {
                                   <tool.icon className="h-5 w-5 text-[var(--cyber-accent)]" />
                                 </div>
                                 <div>
-                                  <p className="font-mono text-base font-bold text-foreground">{tool.name}</p>
-                                  <p className="text-sm text-muted-foreground">{tool.description}</p>
+                                  <p className="font-mono text-base font-bold text-foreground">
+                                    {tool.name}
+                                  </p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {tool.description}
+                                  </p>
                                 </div>
                               </div>
                               <CyberButton variant="ghost" size="sm" asChild>
-                                <a href={tool.documentation} target="_blank" rel="noopener noreferrer">
+                                <a
+                                  href={tool.documentation}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
                                   <ExternalLink className="h-4 w-4" />
                                 </a>
                               </CyberButton>
                             </div>
                             <div className="mt-4 space-y-4">
                               <div>
-                                <h4 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('docs.featuresLabel')}</h4>
+                                <h4 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                  {t("docs.featuresLabel")}
+                                </h4>
                                 <ul className="space-y-1">
                                   {tool.features.map((f, i) => (
-                                    <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                                      <ChevronRight className="h-3 w-3 shrink-0 text-[var(--cyber-accent)]" />{f}
+                                    <li
+                                      key={i}
+                                      className="flex items-center gap-2 text-sm text-muted-foreground"
+                                    >
+                                      <ChevronRight className="h-3 w-3 shrink-0 text-[var(--cyber-accent)]" />
+                                      {f}
                                     </li>
                                   ))}
                                 </ul>
                               </div>
                               <div>
-                                <h4 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('docs.usageLabel')}</h4>
-                                <pre className="overflow-x-auto rounded-lg bg-[hsl(var(--muted))]/40 p-4 font-mono text-sm text-foreground">{tool.usage}</pre>
+                                <h4 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                  {t("docs.usageLabel")}
+                                </h4>
+                                <pre className="overflow-x-auto rounded-lg bg-[hsl(var(--muted))]/40 p-4 font-mono text-sm text-foreground">
+                                  {tool.usage}
+                                </pre>
                               </div>
                             </div>
                           </CyberCard>
@@ -683,33 +854,70 @@ export default function DocsPage() {
 
             {/* ── TAB: API ─────────────────────────────────────────────── */}
             <TabsContent value="api" className="space-y-6">
-              <motion.div variants={sv(fadeIn)} initial="hidden" animate="visible">
-                <CyberPanel title={t('docs.apiTitle')} subtitle={t('docs.apiSubtitle')}>
+              <motion.div
+                variants={sv(fadeIn)}
+                initial="hidden"
+                animate="visible"
+              >
+                <CyberPanel
+                  title={t("docs.apiTitle")}
+                  subtitle={t("docs.apiSubtitle")}
+                >
                   <div className="space-y-4">
                     {apiEndpoints.map((ep, i) => (
-                      <div key={i} className="rounded-lg border border-[hsl(var(--border))] p-4">
+                      <div
+                        key={i}
+                        className="rounded-lg border border-[hsl(var(--border))] p-4"
+                      >
                         <div className="flex items-center gap-2">
-                          <span className={cn('rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide',
-                            ep.method === 'POST'
-                              ? 'bg-[rgba(var(--cyber-accent-rgb),0.15)] text-[var(--cyber-accent)]'
-                              : 'bg-[hsl(var(--muted))]/60 text-muted-foreground')}>
+                          <span
+                            className={cn(
+                              "rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide",
+                              ep.method === "POST"
+                                ? "bg-[rgba(var(--cyber-accent-rgb),0.15)] text-[var(--cyber-accent)]"
+                                : "bg-[hsl(var(--muted))]/60 text-muted-foreground",
+                            )}
+                          >
                             {ep.method}
                           </span>
-                          <code className="font-mono text-sm text-foreground">{ep.endpoint}</code>
+                          <code className="font-mono text-sm text-foreground">
+                            {ep.endpoint}
+                          </code>
                         </div>
-                        <p className="mt-2 text-sm text-muted-foreground">{ep.description}</p>
-                        {ep.body     && <pre className="mt-2 overflow-x-auto rounded bg-[hsl(var(--muted))]/40 p-2 font-mono text-xs text-muted-foreground">{t('docs.bodyLabel')}: {ep.body}</pre>}
-                        {ep.response && <pre className="mt-2 overflow-x-auto rounded bg-[hsl(var(--muted))]/40 p-2 font-mono text-xs text-muted-foreground">{t('docs.responseLabel')}: {ep.response}</pre>}
-                        {ep.params   && <pre className="mt-2 overflow-x-auto rounded bg-[hsl(var(--muted))]/40 p-2 font-mono text-xs text-muted-foreground">{t('docs.paramsLabel')}: {ep.params}</pre>}
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          {ep.description}
+                        </p>
+                        {ep.body && (
+                          <pre className="mt-2 overflow-x-auto rounded bg-[hsl(var(--muted))]/40 p-2 font-mono text-xs text-muted-foreground">
+                            {t("docs.bodyLabel")}: {ep.body}
+                          </pre>
+                        )}
+                        {ep.response && (
+                          <pre className="mt-2 overflow-x-auto rounded bg-[hsl(var(--muted))]/40 p-2 font-mono text-xs text-muted-foreground">
+                            {t("docs.responseLabel")}: {ep.response}
+                          </pre>
+                        )}
+                        {ep.params && (
+                          <pre className="mt-2 overflow-x-auto rounded bg-[hsl(var(--muted))]/40 p-2 font-mono text-xs text-muted-foreground">
+                            {t("docs.paramsLabel")}: {ep.params}
+                          </pre>
+                        )}
                       </div>
                     ))}
                   </div>
                 </CyberPanel>
               </motion.div>
-              <motion.div variants={sv(fadeIn)} initial="hidden" animate="visible">
-                <CyberPanel title={t('docs.exampleTitle')} subtitle={t('docs.exampleSubtitle')}>
+              <motion.div
+                variants={sv(fadeIn)}
+                initial="hidden"
+                animate="visible"
+              >
+                <CyberPanel
+                  title={t("docs.exampleTitle")}
+                  subtitle={t("docs.exampleSubtitle")}
+                >
                   <pre className="overflow-x-auto rounded-lg bg-[hsl(var(--muted))]/40 p-4 font-mono text-sm text-foreground">
-{`const response = await fetch('/api/scan', {
+                    {`const response = await fetch('/api/scan', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
@@ -731,26 +939,48 @@ const poll = async () => {
 
             {/* ── TAB: Arquitectura ────────────────────────────────────── */}
             <TabsContent value="architecture" className="space-y-6">
-              <motion.div variants={sv(fadeIn)} initial="hidden" animate="visible">
-                <CyberPanel title={t('docs.archTitle')} subtitle={t('docs.archSubtitle')}>
+              <motion.div
+                variants={sv(fadeIn)}
+                initial="hidden"
+                animate="visible"
+              >
+                <CyberPanel
+                  title={t("docs.archTitle")}
+                  subtitle={t("docs.archSubtitle")}
+                >
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       {archSteps.map((item, index, arr) => (
-                        <div key={item.step} className="flex items-center gap-2">
+                        <div
+                          key={item.step}
+                          className="flex items-center gap-2"
+                        >
                           <div className="flex flex-col items-center rounded-lg border border-[hsl(var(--border))] p-4 text-center">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(var(--cyber-accent-rgb),0.15)] font-mono text-sm font-bold text-[var(--cyber-accent)]">{item.step}</div>
-                            <span className="mt-2 font-mono text-sm font-medium text-foreground">{item.name}</span>
-                            <span className="text-xs text-muted-foreground">{item.desc}</span>
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(var(--cyber-accent-rgb),0.15)] font-mono text-sm font-bold text-[var(--cyber-accent)]">
+                              {item.step}
+                            </div>
+                            <span className="mt-2 font-mono text-sm font-medium text-foreground">
+                              {item.name}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {item.desc}
+                            </span>
                           </div>
-                          {index < arr.length - 1 && <ChevronRight className="hidden h-5 w-5 text-muted-foreground lg:block" />}
+                          {index < arr.length - 1 && (
+                            <ChevronRight className="hidden h-5 w-5 text-muted-foreground lg:block" />
+                          )}
                         </div>
                       ))}
                     </div>
                     <div className="rounded-lg border border-[hsl(var(--border))] p-4">
-                      <h4 className="mb-3 font-mono text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('docs.stackTitle')}</h4>
+                      <h4 className="mb-3 font-mono text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        {t("docs.stackTitle")}
+                      </h4>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
-                          <span className="font-mono text-sm font-medium text-foreground">{t('docs.stackFrontend')}</span>
+                          <span className="font-mono text-sm font-medium text-foreground">
+                            {t("docs.stackFrontend")}
+                          </span>
                           <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
                             <li>Next.js 16 + TypeScript 5.4</li>
                             <li>Tailwind CSS + shadcn/ui</li>
@@ -758,7 +988,9 @@ const poll = async () => {
                           </ul>
                         </div>
                         <div>
-                          <span className="font-mono text-sm font-medium text-foreground">{t('docs.stackBackend')}</span>
+                          <span className="font-mono text-sm font-medium text-foreground">
+                            {t("docs.stackBackend")}
+                          </span>
                           <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
                             <li>Python 3.11 + Flask + Gunicorn</li>
                             <li>Redis 7 para resultados</li>
@@ -770,10 +1002,14 @@ const poll = async () => {
                   </div>
                 </CyberPanel>
               </motion.div>
-              <motion.div variants={sv(fadeIn)} initial="hidden" animate="visible">
-                <CyberPanel title={t('docs.fileStructureTitle')}>
+              <motion.div
+                variants={sv(fadeIn)}
+                initial="hidden"
+                animate="visible"
+              >
+                <CyberPanel title={t("docs.fileStructureTitle")}>
                   <pre className="overflow-x-auto rounded-lg bg-[hsl(var(--muted))]/40 p-4 font-mono text-sm text-foreground">
-{`securescan-pro/
+                    {`pentawark-pro/
 ├── app/                    # Next.js 16 App Router
 │   ├── scanner/           # Scanner principal
 │   ├── history/           # Historial de scans
@@ -815,8 +1051,13 @@ const poll = async () => {
                   >
                     {/* Banner */}
                     <div className="relative overflow-hidden rounded-xl border border-[var(--cyber-accent)]/30 bg-[rgba(var(--cyber-accent-rgb),0.05)] p-6">
-                      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-10"
-                        style={{ background: 'radial-gradient(circle, #00e5a0, transparent)' }} />
+                      <div
+                        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-10"
+                        style={{
+                          background:
+                            "radial-gradient(circle, #00e5a0, transparent)",
+                        }}
+                      />
                       <div className="relative flex flex-wrap items-center gap-4">
                         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--cyber-accent-rgb),0.15)]">
                           <GraduationCap className="h-7 w-7 text-[var(--cyber-accent)]" />
@@ -826,26 +1067,60 @@ const poll = async () => {
                             Documentación del Proyecto de Grado
                           </h2>
                           <p className="mt-0.5 text-sm text-muted-foreground">
-                            PentaWark · Cybersecurity · Ethical Hacking · Digital Intelligence
+                            PentaWark · Cybersecurity · Ethical Hacking ·
+                            Digital Intelligence
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          <CyberBadge type="info" label="4 documentos" size="sm" />
-                          <CyberBadge type="low"  label="v5.0.0"       size="sm" />
+                          <CyberBadge
+                            type="info"
+                            label="4 documentos"
+                            size="sm"
+                          />
+                          <CyberBadge type="low" label="v5.0.0" size="sm" />
                         </div>
                       </div>
 
                       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                         {[
-                          { label: 'Líneas de código', value: '23.902', color: '#00e5a0' },
-                          { label: 'Herramientas',     value: '11',     color: '#3b9fff' },
-                          { label: 'Bugs resueltos',   value: '35+',    color: '#ffb800' },
-                          { label: 'Servicios Docker', value: '10',     color: '#ff6b2b' },
-                        ].map(s => (
-                          <div key={s.label} className="rounded-lg border p-3 text-center"
-                            style={{ borderColor: `${s.color}30`, background: `${s.color}0a` }}>
-                            <p className="font-mono text-xl font-bold" style={{ color: s.color }}>{s.value}</p>
-                            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wide text-muted-foreground">{s.label}</p>
+                          {
+                            label: "Líneas de código",
+                            value: "23.902",
+                            color: "#00e5a0",
+                          },
+                          {
+                            label: "Herramientas",
+                            value: "11",
+                            color: "#3b9fff",
+                          },
+                          {
+                            label: "Bugs resueltos",
+                            value: "35+",
+                            color: "#ffb800",
+                          },
+                          {
+                            label: "Servicios Docker",
+                            value: "10",
+                            color: "#ff6b2b",
+                          },
+                        ].map((s) => (
+                          <div
+                            key={s.label}
+                            className="rounded-lg border p-3 text-center"
+                            style={{
+                              borderColor: `${s.color}30`,
+                              background: `${s.color}0a`,
+                            }}
+                          >
+                            <p
+                              className="font-mono text-xl font-bold"
+                              style={{ color: s.color }}
+                            >
+                              {s.value}
+                            </p>
+                            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+                              {s.label}
+                            </p>
                           </div>
                         ))}
                       </div>
@@ -859,8 +1134,9 @@ const poll = async () => {
                           Documentos disponibles en el repositorio
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground">
-                          Haz clic en cualquier tarjeta para leer el documento completo aquí mismo.
-                          Los archivos Markdown se sirven desde{' '}
+                          Haz clic en cualquier tarjeta para leer el documento
+                          completo aquí mismo. Los archivos Markdown se sirven
+                          desde{" "}
                           <code className="rounded bg-[hsl(var(--muted))]/60 px-1.5 py-0.5 font-mono text-xs text-[var(--cyber-accent)]">
                             /public/docs/
                           </code>
@@ -890,17 +1166,25 @@ const poll = async () => {
             </TabsContent>
           </Tabs>
 
-          <motion.div className="flex items-center justify-center gap-4 py-8"
-            variants={sv(fadeIn)} initial="hidden" animate="visible">
-            <CyberButton variant="primary" asChild icon={<Shield className="h-4 w-4" />}>
-              <Link href="/scanner">{t('docs.goToScanner')}</Link>
+          <motion.div
+            className="flex items-center justify-center gap-4 py-8"
+            variants={sv(fadeIn)}
+            initial="hidden"
+            animate="visible"
+          >
+            <CyberButton
+              variant="primary"
+              asChild
+              icon={<Shield className="h-4 w-4" />}
+            >
+              <Link href="/scanner">{t("docs.goToScanner")}</Link>
             </CyberButton>
             <CyberButton variant="outline" asChild>
-              <Link href="/lab">{t('docs.configureLab')}</Link>
+              <Link href="/lab">{t("docs.configureLab")}</Link>
             </CyberButton>
           </motion.div>
         </div>
       </main>
     </div>
-  )
+  );
 }

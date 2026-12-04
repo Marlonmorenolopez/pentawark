@@ -1,5 +1,5 @@
 'use client'
-// components/cyber/CyberButton.tsx — PentaWark v5.0
+// components/cyber/CyberButton.tsx — PentaWark 
 
 import { cn } from '@/lib/utils'
 import { ButtonHTMLAttributes, forwardRef } from 'react'

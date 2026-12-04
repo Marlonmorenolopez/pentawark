@@ -1,10 +1,11 @@
 # ÉTICA Y LEGALIDAD EN EL USO DE PENTAWARK
+
 ## Marco Ético, Legal y de Uso Responsable
 
-**Proyecto:** PentaWark v5.0 — Plataforma Automatizada de Análisis de Seguridad Web
-**Autor:** Técnico en Seguridad de Aplicaciones Web
-**Programa:** Técnico en Seguridad de Aplicaciones Web
-**Fecha de actualización:** Julio 2026
+**Proyecto:** PentaWark — Plataforma Automatizada de Análisis de Seguridad Web
+**Autor:** 
+**Programa:** 
+**Fecha de actualización:** 
 
 ---
 
@@ -75,7 +76,7 @@ Ningún contenedor corre como usuario `root`. La API no tiene acceso completo al
 
 Un entorno de práctica seguro requiere que las aplicaciones vulnerables no puedan ser alcanzadas desde redes externas ni puedan comunicarse con sistemas reales.
 
-> **Implementación en el código:** DVWA, Juice Shop y WebGoat solo existen en la red Docker `lab-net` (`172.21.0.0/16`). No tienen acceso a `securescan-net` ni a internet. Un atacante que comprometa uno de los labs no puede pivotar hacia la infraestructura principal.
+> **Implementación en el código:** DVWA, Juice Shop y WebGoat solo existen en la red Docker `lab-net` (`172.21.0.0/16`). No tienen acceso a `pentawark-net` ni a internet. Un atacante que comprometa uno de los labs no puede pivotar hacia la infraestructura principal.
 
 ---
 
@@ -115,26 +116,26 @@ La **Ley 1273 de 2009** ("Por medio de la cual se modifica el Código Penal, se 
 
 **Artículos más relevantes para el uso de herramientas de seguridad:**
 
-| Artículo | ¿Qué prohíbe? | Pena máxima |
-|---|---|---|
+| Artículo      | ¿Qué prohíbe?                                                                                       | Pena máxima                 |
+| ------------- | --------------------------------------------------------------------------------------------------- | --------------------------- |
 | **Art. 269A** | Acceder a un sistema informático sin autorización o permanecer en él contra la voluntad del titular | 96 meses de prisión + multa |
-| **Art. 269B** | Obstaculizar o impedir el funcionamiento de sistemas informáticos (DoS) | 96 meses + multa |
-| **Art. 269C** | Interceptar datos informáticos en tránsito | 72 meses de prisión |
-| **Art. 269D** | Dañar, borrar, deteriorar o alterar datos sin autorización | 96 meses + multa |
-| **Art. 269E** | Crear, adquirir, distribuir o usar software malicioso | 96 meses + multa |
-| **Art. 269F** | Acceder, capturar o usar datos personales sin autorización | 96 meses + multa |
-| **Art. 269G** | Suplantar sitios web para capturar datos personales (phishing) | 96 meses + multa |
-| **Art. 269I** | Hurto usando medios informáticos | 8 años de prisión + multa |
+| **Art. 269B** | Obstaculizar o impedir el funcionamiento de sistemas informáticos (DoS)                             | 96 meses + multa            |
+| **Art. 269C** | Interceptar datos informáticos en tránsito                                                          | 72 meses de prisión         |
+| **Art. 269D** | Dañar, borrar, deteriorar o alterar datos sin autorización                                          | 96 meses + multa            |
+| **Art. 269E** | Crear, adquirir, distribuir o usar software malicioso                                               | 96 meses + multa            |
+| **Art. 269F** | Acceder, capturar o usar datos personales sin autorización                                          | 96 meses + multa            |
+| **Art. 269G** | Suplantar sitios web para capturar datos personales (phishing)                                      | 96 meses + multa            |
+| **Art. 269I** | Hurto usando medios informáticos                                                                    | 8 años de prisión + multa   |
 
 **Relación directa con PentaWark:**
 
-| Acción | Norma aplicable |
-|---|---|
-| Usar PentaWark sobre un sistema sin autorización del propietario | Art. 269A (acceso abusivo) |
-| Si el escaneo genera carga que afecta la disponibilidad del sistema | Art. 269B (obstaculización) |
-| Si durante el escaneo se captura tráfico de red | Art. 269C (interceptación) |
-| Si el escaneo extrae y usa datos personales de la base de datos | Art. 269F (violación de datos personales) |
-| Modificar el sistema para eludir los controles éticos y usarlo como herramienta de ataque | Art. 269E (software malicioso) |
+| Acción                                                                                    | Norma aplicable                           |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Usar PentaWark sobre un sistema sin autorización del propietario                          | Art. 269A (acceso abusivo)                |
+| Si el escaneo genera carga que afecta la disponibilidad del sistema                       | Art. 269B (obstaculización)               |
+| Si durante el escaneo se captura tráfico de red                                           | Art. 269C (interceptación)                |
+| Si el escaneo extrae y usa datos personales de la base de datos                           | Art. 269F (violación de datos personales) |
+| Modificar el sistema para eludir los controles éticos y usarlo como herramienta de ataque | Art. 269E (software malicioso)            |
 
 **La excepción legal clave — Autorización expresa:**
 
@@ -203,6 +204,7 @@ El sistema aplica cinco capas de validación antes de aceptar cualquier URL de d
 **Capa 1 — Caracteres inválidos:** Rechaza cualquier target que contenga `@`, espacios, barras invertidas o saltos de línea.
 
 **Capa 2 — Patrones de IPs prohibidas:**
+
 ```python
 FORBIDDEN_PATTERNS = [
     r'^localhost',           # Apunta al propio contenedor
@@ -210,14 +212,17 @@ FORBIDDEN_PATTERNS = [
     r'^::1',                 # Loopback IPv6
 ]
 ```
+
 > **Nota:** Los rangos de IPs privadas (`192.168.x.x`, `10.x.x.x`, `172.16-31.x`) fueron **deliberadamente permitidos** para que el sistema pueda escanear redes domésticas y de laboratorio propias del usuario, que son casos de uso completamente legítimos.
 
 **Capa 3 — Allowlist de laboratorios:** Los hostnames de los tres labs siempre pasan la validación. Están en la lista `ALLOWED_LAB_TARGETS` configurada en `.env`.
 
 **Capa 4 — Modo restrictivo (variable de entorno):**
+
 ```python
 RESTRICT_TO_LAB = os.environ.get('RESTRICT_TO_LAB_TARGETS', 'false').lower() == 'true'
 ```
+
 Cuando `RESTRICT_TO_LAB_TARGETS=true`, la API rechaza con `403 Forbidden` cualquier target que no sea exactamente uno de los tres laboratorios, sin excepción. Esta opción es ideal para entornos educativos compartidos (por ejemplo, una sala de estudio) donde se quiere garantizar que los aprendices solo puedan escanear los labs incluidos.
 
 **Capa 5 — Validación de alcanzabilidad:** Opcionalmente, el sistema verifica que el hostname resuelva en DNS y que el puerto esté abierto antes de iniciar el escaneo. Esto previene escaneos sobre objetivos inexistentes o mal escritos.
@@ -272,17 +277,17 @@ El Circuit Breaker registra los fallos consecutivos contra un objetivo. Después
 
 ```yaml
 networks:
-  securescan-net:
+  pentawark-net:
     ipam:
       config:
-        - subnet: 172.20.0.0/16   # Infraestructura principal (API, Redis, ZAP)
+        - subnet: 172.20.0.0/16 # Infraestructura principal (API, Redis, ZAP)
   lab-net:
     ipam:
       config:
-        - subnet: 172.21.0.0/16   # Laboratorios vulnerables — completamente aislados
+        - subnet: 172.21.0.0/16 # Laboratorios vulnerables — completamente aislados
 ```
 
-Los laboratorios (DVWA, Juice Shop, WebGoat) están **exclusivamente** en `lab-net` y no tienen acceso a `securescan-net` ni a internet. Incluso si un atacante comprometiera uno de los laboratorios durante un escaneo, no podría acceder a la infraestructura principal ni pivotear hacia la red del host.
+Los laboratorios (DVWA, Juice Shop, WebGoat) están **exclusivamente** en `lab-net` y no tienen acceso a `pentawark-net` ni a internet. Incluso si un atacante comprometiera uno de los laboratorios durante un escaneo, no podría acceder a la infraestructura principal ni pivotear hacia la red del host.
 
 ---
 
@@ -307,10 +312,10 @@ Si una vulnerabilidad en la API o el frontend fuera explotada, el proceso compro
 
 ```yaml
 cap_add:
-  - NET_RAW    # Solo para nmap (raw socket access)
-  - NET_ADMIN  # Solo para nmap (network interface management)
+  - NET_RAW # Solo para nmap (raw socket access)
+  - NET_ADMIN # Solo para nmap (network interface management)
 security_opt:
-  - no-new-privileges: true  # Ningún proceso puede ganar privilegios adicionales
+  - no-new-privileges: true # Ningún proceso puede ganar privilegios adicionales
 ```
 
 La directiva `no-new-privileges: true` es una capa de defensa que impide que cualquier proceso dentro del contenedor gane nuevos privilegios mediante `setuid`, `setgid` o file capabilities, incluso si el atacante explota un binario con esos bits activados.
@@ -322,11 +327,11 @@ La directiva `no-new-privileges: true` es una capa de defensa que impide que cua
 ```yaml
 redis:
   ports:
-    - "127.0.0.1:6379:6379"   # Solo accesible desde el mismo host
+    - "127.0.0.1:6379:6379" # Solo accesible desde el mismo host
 
 sqlmapapi:
   ports:
-    - "127.0.0.1:8775:8775"   # Solo accesible desde el mismo host
+    - "127.0.0.1:8775:8775" # Solo accesible desde el mismo host
 ```
 
 Redis (que contiene todos los resultados de escaneos) y la SQLMap API no están expuestos en `0.0.0.0`. Solo pueden ser alcanzados desde `localhost`, lo que significa que no son accesibles desde otras máquinas en la misma red local.
@@ -357,14 +362,14 @@ Todo contenido externo insertado en los reportes HTML (nombres de vulnerabilidad
 
 El frontend implementa seis cabeceras de seguridad HTTP en todas las respuestas:
 
-| Header | Valor | ¿Qué previene? |
-|---|---|---|
-| `X-Content-Type-Options` | `nosniff` | MIME sniffing attacks |
-| `X-Frame-Options` | `DENY` | Clickjacking via iframes |
-| `X-XSS-Protection` | `1; mode=block` | XSS reflejado en navegadores antiguos |
-| `Referrer-Policy` | `strict-origin-when-cross-origin` | Filtración de URLs internas |
-| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | Acceso a hardware del usuario |
-| `Content-Security-Policy` | `default-src 'self'; frame-ancestors 'none'` | Inyección de scripts y clickjacking |
+| Header                    | Valor                                        | ¿Qué previene?                        |
+| ------------------------- | -------------------------------------------- | ------------------------------------- |
+| `X-Content-Type-Options`  | `nosniff`                                    | MIME sniffing attacks                 |
+| `X-Frame-Options`         | `DENY`                                       | Clickjacking via iframes              |
+| `X-XSS-Protection`        | `1; mode=block`                              | XSS reflejado en navegadores antiguos |
+| `Referrer-Policy`         | `strict-origin-when-cross-origin`            | Filtración de URLs internas           |
+| `Permissions-Policy`      | `camera=(), microphone=(), geolocation=()`   | Acceso a hardware del usuario         |
+| `Content-Security-Policy` | `default-src 'self'; frame-ancestors 'none'` | Inyección de scripts y clickjacking   |
 
 El header `X-Powered-By` está desactivado (`poweredByHeader: false`) para no revelar la tecnología usada.
 
@@ -389,26 +394,26 @@ El sistema **se niega a arrancar** en modo producción si `SECRET_KEY` contiene 
 
 ### 5.1 Usos AUTORIZADOS y LEGALES
 
-| Escenario | Tipo de autorización | Descripción |
-|---|---|---|
-| **Laboratorio Docker** (DVWA, Juice Shop, WebGoat) | Implícita — los labs existen para este fin | Las tres aplicaciones son diseñadas y licenciadas para ser analizadas |
-| **Sistema propio del operador** (VPS, servidor personal) | Propia — el operador es el propietario | El propietario siempre tiene autorización sobre sus propios sistemas |
-| **Sistema del empleador** en contexto laboral | Autorización escrita del empleador | Auditorías internas, bug bounty corporativo |
-| **Sistema de un cliente** en consultoría | Contrato de pentesting firmado | Evaluación de seguridad profesional para terceros |
-| **CTF / Hackathon** | Las reglas de la competencia | Las reglas del evento constituyen la autorización |
-| **Lab personal** (VMs locales propias) | Propia — el operador controla el entorno | Práctica y experimentación personal |
+| Escenario                                                | Tipo de autorización                       | Descripción                                                           |
+| -------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------- |
+| **Laboratorio Docker** (DVWA, Juice Shop, WebGoat)       | Implícita — los labs existen para este fin | Las tres aplicaciones son diseñadas y licenciadas para ser analizadas |
+| **Sistema propio del operador** (VPS, servidor personal) | Propia — el operador es el propietario     | El propietario siempre tiene autorización sobre sus propios sistemas  |
+| **Sistema del empleador** en contexto laboral            | Autorización escrita del empleador         | Auditorías internas, bug bounty corporativo                           |
+| **Sistema de un cliente** en consultoría                 | Contrato de pentesting firmado             | Evaluación de seguridad profesional para terceros                     |
+| **CTF / Hackathon**                                      | Las reglas de la competencia               | Las reglas del evento constituyen la autorización                     |
+| **Lab personal** (VMs locales propias)                   | Propia — el operador controla el entorno   | Práctica y experimentación personal                                   |
 
 ### 5.2 Usos NO AUTORIZADOS e ILEGALES
 
-| Escenario | Por qué es ilegal | Norma aplicable |
-|---|---|---|
-| Escanear un sitio web de empresa u organización sin permiso | Acceso no autorizado aunque el sitio sea "público" | Art. 269A Ley 1273/2009, CFAA |
-| Escanear la red de un vecino, empresa aledaña o institución educativa sin permiso | Acceso abusivo a sistema de terceros | Art. 269A Ley 1273/2009 |
-| Generar tráfico que afecte la disponibilidad del objetivo | Obstaculización ilegítima de sistema | Art. 269B Ley 1273/2009 |
-| Extraer y almacenar datos personales de un sistema escaneado | Violación de datos personales | Art. 269F + Ley 1581/2012 |
-| Escanear infraestructura gubernamental o crítica sin permiso | Agravantes por objetivo crítico | Art. 269A con agravantes |
-| Modificar el código para eludir los controles de targets | Conversión en herramienta de ataque | Art. 269E (software malicioso) |
-| Compartir el sistema modificado con terceros para ataques | Coautoría o complicidad | Arts. 269A, 269E Ley 1273/2009 |
+| Escenario                                                                         | Por qué es ilegal                                  | Norma aplicable                |
+| --------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------ |
+| Escanear un sitio web de empresa u organización sin permiso                       | Acceso no autorizado aunque el sitio sea "público" | Art. 269A Ley 1273/2009, CFAA  |
+| Escanear la red de un vecino, empresa aledaña o institución educativa sin permiso | Acceso abusivo a sistema de terceros               | Art. 269A Ley 1273/2009        |
+| Generar tráfico que afecte la disponibilidad del objetivo                         | Obstaculización ilegítima de sistema               | Art. 269B Ley 1273/2009        |
+| Extraer y almacenar datos personales de un sistema escaneado                      | Violación de datos personales                      | Art. 269F + Ley 1581/2012      |
+| Escanear infraestructura gubernamental o crítica sin permiso                      | Agravantes por objetivo crítico                    | Art. 269A con agravantes       |
+| Modificar el código para eludir los controles de targets                          | Conversión en herramienta de ataque                | Art. 269E (software malicioso) |
+| Compartir el sistema modificado con terceros para ataques                         | Coautoría o complicidad                            | Arts. 269A, 269E Ley 1273/2009 |
 
 ### 5.3 Zona gris — Bug Bounty y programas de divulgación
 
@@ -429,7 +434,8 @@ Algunos sitios web tienen programas de **bug bounty** (recompensa por vulnerabil
 
 **Licencia:** MIT License
 **Propósito declarado por sus autores:**
-> *"OWASP Juice Shop is probably the most modern and sophisticated insecure web application! It can be used in security trainings, awareness demos, CTFs and as a guinea pig for security tools!"*
+
+> _"OWASP Juice Shop is probably the most modern and sophisticated insecure web application! It can be used in security trainings, awareness demos, CTFs and as a guinea pig for security tools!"_
 
 **Repositorio oficial:** https://github.com/juice-shop/juice-shop
 **Mantenido por:** Bjoern Kimminich y OWASP Foundation
@@ -444,7 +450,8 @@ Juice Shop fue diseñada específicamente para ser atacada. Contiene vulnerabili
 
 **Licencia:** GNU General Public License v3.0
 **Propósito declarado:**
-> *"Damn Vulnerable Web Application (DVWA) is a PHP/MySQL web application that is damn vulnerable. Its main goal is to be an aid for security professionals to test their skills and tools in a legal environment, help web developers better understand the processes of securing web applications."*
+
+> _"Damn Vulnerable Web Application (DVWA) is a PHP/MySQL web application that is damn vulnerable. Its main goal is to be an aid for security professionals to test their skills and tools in a legal environment, help web developers better understand the processes of securing web applications."_
 
 **Repositorio oficial:** https://github.com/digininja/DVWA
 **Mantenido por:** Robin Wood (digininja) y la comunidad
@@ -459,7 +466,8 @@ DVWA fue creada específicamente para entrenamiento legal. Su documentación inc
 
 **Licencia:** Apache License 2.0
 **Propósito declarado:**
-> *"WebGoat is a deliberately insecure web application maintained by OWASP designed to teach web application security lessons."*
+
+> _"WebGoat is a deliberately insecure web application maintained by OWASP designed to teach web application security lessons."_
 
 **Repositorio oficial:** https://github.com/WebGoat/WebGoat
 **Mantenido por:** OWASP Foundation
@@ -477,7 +485,7 @@ Los tres laboratorios comparten esta configuración de aislamiento en `docker-co
 ```yaml
 juice-shop:
   networks:
-    - lab-net      # Solo en lab-net — sin acceso a securescan-net ni a internet
+    - lab-net # Solo en lab-net — sin acceso a pentawark-net ni a internet
 
 dvwa:
   networks:
@@ -489,6 +497,7 @@ webgoat:
 ```
 
 **Lo que este aislamiento garantiza:**
+
 - Ningún laboratorio tiene acceso a internet
 - Ningún laboratorio puede comunicarse con Redis, la API o el frontend
 - Ningún laboratorio puede ser alcanzado desde otras máquinas en la red del host (salvo a través de los puertos mapeados deliberadamente: 3001, 3002, 3003)
@@ -502,12 +511,12 @@ webgoat:
 
 Metasploit Framework tiene una arquitectura modular con cuatro tipos bien diferenciados:
 
-| Tipo | Prefijo | ¿Qué hace? | Uso en PentaWark |
-|---|---|---|---|
-| **Auxiliares** | `auxiliary/` | Escaneo, enumeración, **verificación** de vulnerabilidades. No compromete el sistema. | ✅ **Son los únicos usados** |
-| **Exploits** | `exploits/` | Explota activamente una vulnerabilidad para **ganar acceso** al sistema | ❌ Nunca usados |
-| **Post-explotación** | `post/` | Actividades después de comprometer el sistema (persistencia, extracción de datos, pivoting) | ❌ Nunca usados |
-| **Payloads** | `payload/` | Código malicioso que se ejecuta en el sistema comprometido (shells, backdoors) | ❌ Nunca usados |
+| Tipo                 | Prefijo      | ¿Qué hace?                                                                                  | Uso en PentaWark             |
+| -------------------- | ------------ | ------------------------------------------------------------------------------------------- | ---------------------------- |
+| **Auxiliares**       | `auxiliary/` | Escaneo, enumeración, **verificación** de vulnerabilidades. No compromete el sistema.       | ✅ **Son los únicos usados** |
+| **Exploits**         | `exploits/`  | Explota activamente una vulnerabilidad para **ganar acceso** al sistema                     | ❌ Nunca usados              |
+| **Post-explotación** | `post/`      | Actividades después de comprometer el sistema (persistencia, extracción de datos, pivoting) | ❌ Nunca usados              |
+| **Payloads**         | `payload/`   | Código malicioso que se ejecuta en el sistema comprometido (shells, backdoors)              | ❌ Nunca usados              |
 
 ### 7.2 La diferencia que importa éticamente
 
@@ -528,6 +537,7 @@ _BASE_WEB = [
 ```
 
 Módulos adicionales según tecnología (todos `auxiliary/scanner/`):
+
 - Si detecta **Apache Tomcat:** `tomcat_mgr_login`, `tomcat_enum`
 - Si detecta **PHP:** `php_cgi_arg_injection`, `phpinfo`
 - Si detecta **Jenkins:** `jenkins_enum`
@@ -547,29 +557,29 @@ El operador de PentaWark es la persona que instala, configura y usa el sistema. 
 
 ### 8.1 Antes de cualquier escaneo
 
-| Responsabilidad | Cómo cumplirla |
-|---|---|
-| Verificar que tiene autorización | Propietario del sistema, contrato firmado o uso dentro del laboratorio educativo incluido |
-| Revisar el alcance de la autorización | Si hay contrato, verificar exactamente qué sistemas y técnicas están permitidos |
-| Configurar el modo restrictivo si hay usuarios múltiples | `RESTRICT_TO_LAB_TARGETS=true` en `.env` para garantizar que solo se escaneen los labs |
-| Verificar que los labs estén activos | `docker compose ps` para confirmar que los tres laboratorios están en estado `healthy` |
+| Responsabilidad                                          | Cómo cumplirla                                                                            |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Verificar que tiene autorización                         | Propietario del sistema, contrato firmado o uso dentro del laboratorio educativo incluido |
+| Revisar el alcance de la autorización                    | Si hay contrato, verificar exactamente qué sistemas y técnicas están permitidos           |
+| Configurar el modo restrictivo si hay usuarios múltiples | `RESTRICT_TO_LAB_TARGETS=true` en `.env` para garantizar que solo se escaneen los labs    |
+| Verificar que los labs estén activos                     | `docker compose ps` para confirmar que los tres laboratorios están en estado `healthy`    |
 
 ### 8.2 Durante el escaneo
 
-| Responsabilidad | Por qué importa |
-|---|---|
-| No interrumpir escaneos activos sobre sistemas productivos | Una interrupción a mitad puede dejar ZAP con procesos activos en el objetivo |
-| Monitorear el consumo de recursos del objetivo | ZAP con escaneo activo puede generar carga. En sistemas productivos, coordinar con operaciones |
-| No compartir las credenciales de la API durante el escaneo | `API_TOKEN` es un secreto operacional |
+| Responsabilidad                                            | Por qué importa                                                                                |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| No interrumpir escaneos activos sobre sistemas productivos | Una interrupción a mitad puede dejar ZAP con procesos activos en el objetivo                   |
+| Monitorear el consumo de recursos del objetivo             | ZAP con escaneo activo puede generar carga. En sistemas productivos, coordinar con operaciones |
+| No compartir las credenciales de la API durante el escaneo | `API_TOKEN` es un secreto operacional                                                          |
 
 ### 8.3 Después del escaneo
 
-| Responsabilidad | Cómo cumplirla |
-|---|---|
-| Tratar el reporte con confidencialidad | Solo personas autorizadas deben acceder al reporte |
-| Reportar los hallazgos al propietario | Si es un cliente, comunicar formalmente dentro del plazo acordado en el contrato |
-| Eliminar los datos cuando ya no sean necesarios | Ver comandos de eliminación en la Sección 9.3 |
-| No divulgar vulnerabilidades sin autorización | Seguir el proceso de Responsible Disclosure (Sección 10) |
+| Responsabilidad                                 | Cómo cumplirla                                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| Tratar el reporte con confidencialidad          | Solo personas autorizadas deben acceder al reporte                               |
+| Reportar los hallazgos al propietario           | Si es un cliente, comunicar formalmente dentro del plazo acordado en el contrato |
+| Eliminar los datos cuando ya no sean necesarios | Ver comandos de eliminación en la Sección 9.3                                    |
+| No divulgar vulnerabilidades sin autorización   | Seguir el proceso de Responsible Disclosure (Sección 10)                         |
 
 ### 8.4 Responsabilidad sobre el acceso de terceros
 
@@ -586,12 +596,12 @@ Si el operador comparte el acceso al sistema con otras personas (compañeros, ap
 
 ### 9.1 ¿Qué datos almacena el sistema?
 
-| Tipo de dato | Dónde se guarda | Tiempo de vida | ¿Quién puede accederlo? |
-|---|---|---|---|
-| Estado del escaneo (progreso, pasos) | Redis / memoria interna | 1 hora (en curso), 24 horas (completado) | API con token |
-| Resultados completos (vulnerabilidades, tecnologías, etc.) | Redis / memoria interna | 24 horas | API con token |
-| Reportes generados (HTML, PDF, JSON, CSV) | Volumen Docker `scan-reports` | Sin expiración automática | Acceso al contenedor |
-| Logs de acceso (IPs, endpoints, timestamps) | Stdout del contenedor | Hasta reinicio del contenedor | Acceso al host |
+| Tipo de dato                                               | Dónde se guarda               | Tiempo de vida                           | ¿Quién puede accederlo? |
+| ---------------------------------------------------------- | ----------------------------- | ---------------------------------------- | ----------------------- |
+| Estado del escaneo (progreso, pasos)                       | Redis / memoria interna       | 1 hora (en curso), 24 horas (completado) | API con token           |
+| Resultados completos (vulnerabilidades, tecnologías, etc.) | Redis / memoria interna       | 24 horas                                 | API con token           |
+| Reportes generados (HTML, PDF, JSON, CSV)                  | Volumen Docker `scan-reports` | Sin expiración automática                | Acceso al contenedor    |
+| Logs de acceso (IPs, endpoints, timestamps)                | Stdout del contenedor         | Hasta reinicio del contenedor            | Acceso al host          |
 
 ### 9.2 ¿Qué datos NO almacena el sistema?
 
@@ -618,12 +628,12 @@ docker compose exec redis redis-cli -a "${REDIS_PASSWORD}" FLUSHDB
 
 ### 9.4 Clasificación de confidencialidad recomendada
 
-| Entorno escaneado | Clasificación recomendada del reporte |
-|---|---|
-| Laboratorio (DVWA, Juice Shop, WebGoat) | Sin clasificación especial (datos sintéticos) |
-| Sistema propio de práctica | USO INTERNO |
-| Sistema de cliente en contexto profesional | CONFIDENCIAL |
-| Sistema de infraestructura crítica | RESERVADO — distribución estrictamente restringida |
+| Entorno escaneado                          | Clasificación recomendada del reporte              |
+| ------------------------------------------ | -------------------------------------------------- |
+| Laboratorio (DVWA, Juice Shop, WebGoat)    | Sin clasificación especial (datos sintéticos)      |
+| Sistema propio de práctica                 | USO INTERNO                                        |
+| Sistema de cliente en contexto profesional | CONFIDENCIAL                                       |
+| Sistema de infraestructura crítica         | RESERVADO — distribución estrictamente restringida |
 
 ---
 
@@ -631,7 +641,7 @@ docker compose exec redis redis-cli -a "${REDIS_PASSWORD}" FLUSHDB
 
 ### 10.1 ¿Qué es la divulgación responsable?
 
-La **divulgación responsable** (también llamada *Coordinated Vulnerability Disclosure*) es el proceso por el cual un investigador que descubre una vulnerabilidad en un sistema que no es suyo actúa de la siguiente manera:
+La **divulgación responsable** (también llamada _Coordinated Vulnerability Disclosure_) es el proceso por el cual un investigador que descubre una vulnerabilidad en un sistema que no es suyo actúa de la siguiente manera:
 
 1. **Notifica primero al propietario** del sistema afectado con todos los detalles técnicos necesarios para reproducir y entender la vulnerabilidad.
 2. **Concede un plazo razonable** para que el propietario corrija la vulnerabilidad. El estándar de la industria (Google Project Zero) es **90 días**.
@@ -665,13 +675,13 @@ No divulgar la vulnerabilidad durante el plazo acordado, incluso si la organizac
 
 ### 10.3 Organizaciones de referencia
 
-| Organización | Recurso |
-|---|---|
-| CERT/CC | https://www.kb.cert.org/vuls/report/ |
+| Organización        | Recurso                                                                    |
+| ------------------- | -------------------------------------------------------------------------- |
+| CERT/CC             | https://www.kb.cert.org/vuls/report/                                       |
 | Google Project Zero | https://googleprojectzero.blogspot.com/p/vulnerability-disclosure-faq.html |
-| CISA (EE.UU.) | https://www.cisa.gov/coordinated-vulnerability-disclosure-process |
-| HackerOne | https://hackerone.com/disclosure-guidelines |
-| ISO/IEC 29147:2018 | Estándar internacional para divulgación de vulnerabilidades |
+| CISA (EE.UU.)       | https://www.cisa.gov/coordinated-vulnerability-disclosure-process          |
+| HackerOne           | https://hackerone.com/disclosure-guidelines                                |
+| ISO/IEC 29147:2018  | Estándar internacional para divulgación de vulnerabilidades                |
 
 ---
 
@@ -694,12 +704,12 @@ PentaWark implementa técnicamente estos cuatro compromisos: la validación de t
 
 El **International Information System Security Certification Consortium** establece cuatro cánones en su código de ética:
 
-| Canon | Descripción | Cómo PentaWark contribuye |
-|---|---|---|
-| **1** | Proteger la sociedad, el bien común y la infraestructura necesaria | Forma analistas capaces de defender sistemas reales |
-| **2** | Actuar de forma honorable, honesta, justa, responsable y legal | Los controles técnicos imponen comportamiento ético incluso sin supervisión |
-| **3** | Proveer servicio diligente y competente a los empleadores | Las herramientas integradas son las mismas usadas en la industria profesional |
-| **4** | Hacer avanzar y proteger la profesión | El proyecto es evidencia de formación técnica seria en el contexto latinoamericano |
+| Canon | Descripción                                                        | Cómo PentaWark contribuye                                                          |
+| ----- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| **1** | Proteger la sociedad, el bien común y la infraestructura necesaria | Forma analistas capaces de defender sistemas reales                                |
+| **2** | Actuar de forma honorable, honesta, justa, responsable y legal     | Los controles técnicos imponen comportamiento ético incluso sin supervisión        |
+| **3** | Proveer servicio diligente y competente a los empleadores          | Las herramientas integradas son las mismas usadas en la industria profesional      |
+| **4** | Hacer avanzar y proteger la profesión                              | El proyecto es evidencia de formación técnica seria en el contexto latinoamericano |
 
 ---
 
@@ -715,7 +725,7 @@ OWASP establece que las herramientas de seguridad deben:
 
 ### 11.4 PTES — Penetration Testing Execution Standard
 
-El **PTES** establece como Fase 0 (*Pre-engagement*) la obtención de **autorización formal por escrito** antes de cualquier actividad de pentesting. PentaWark refleja esto en su diseño: los laboratorios incluidos representan la "autorización implícita" del entorno educativo, y el modo restrictivo (`RESTRICT_TO_LAB_TARGETS=true`) garantiza que el sistema no pueda usarse fuera de ese contexto controlado sin una modificación deliberada de la configuración.
+El **PTES** establece como Fase 0 (_Pre-engagement_) la obtención de **autorización formal por escrito** antes de cualquier actividad de pentesting. PentaWark refleja esto en su diseño: los laboratorios incluidos representan la "autorización implícita" del entorno educativo, y el modo restrictivo (`RESTRICT_TO_LAB_TARGETS=true`) garantiza que el sistema no pueda usarse fuera de ese contexto controlado sin una modificación deliberada de la configuración.
 
 ---
 
@@ -723,12 +733,12 @@ El **PTES** establece como Fase 0 (*Pre-engagement*) la obtención de **autoriza
 
 El **NIST SP 800-115** ("Technical Guide to Information Security Testing and Assessment") define las prácticas técnicas para evaluaciones de seguridad en organizaciones federales de EE.UU. y es adoptado como referencia internacional. Sus fases (Planificación → Descubrimiento → Ataque → Reporte) mapean directamente con el pipeline de PentaWark:
 
-| Fase NIST SP 800-115 | Equivalente en PentaWark |
-|---|---|
-| Planificación | Selección de herramientas y configuración del escaneo |
-| Descubrimiento | Wappalyzer, Nmap, Gobuster, ffuf, ZAP Spider |
-| Ataque | ZAP Active Scan, Nuclei, InjectionScanner, SQLMap, Metasploit |
-| Reporte | `reporter.py` — HTML, PDF, JSON, CSV |
+| Fase NIST SP 800-115 | Equivalente en PentaWark                                      |
+| -------------------- | ------------------------------------------------------------- |
+| Planificación        | Selección de herramientas y configuración del escaneo         |
+| Descubrimiento       | Wappalyzer, Nmap, Gobuster, ffuf, ZAP Spider                  |
+| Ataque               | ZAP Active Scan, Nuclei, InjectionScanner, SQLMap, Metasploit |
+| Reporte              | `reporter.py` — HTML, PDF, JSON, CSV                          |
 
 ---
 
@@ -767,7 +777,7 @@ Sí, con las condiciones adecuadas: autorización escrita del propietario, coord
 
 ### 13.1 Declaración formal
 
-El proyecto **PentaWark v5.0** fue desarrollado con el propósito exclusivo de aprender, practicar y demostrar competencias en seguridad de aplicaciones web como plataforma de seguridad de aplicaciones web.
+El proyecto **PentaWark ** fue desarrollado con el propósito exclusivo de aprender, practicar y demostrar competencias en seguridad de aplicaciones web como plataforma de seguridad de aplicaciones web.
 
 Todos los análisis de seguridad realizados durante el desarrollo y las pruebas del sistema se efectuaron sobre los laboratorios vulnerables incluidos (DVWA, OWASP Juice Shop y WebGoat), que son aplicaciones de código abierto diseñadas específicamente para ese propósito, sin intervenir en ningún sistema de terceros sin autorización.
 
@@ -790,23 +800,23 @@ Al instalar y usar PentaWark, el operador acepta implícitamente:
 
 ### 13.3 Licencias de las herramientas integradas
 
-| Herramienta | Licencia |
-|---|---|
-| Nmap | Nmap Public Source License (NPSL) |
-| OWASP ZAP | Apache License 2.0 |
-| SQLMap | GNU General Public License v2.0 |
-| Nuclei | MIT License |
-| Gobuster | Apache License 2.0 |
-| ffuf | MIT License |
-| Metasploit Framework | BSD 3-Clause "New" License |
-| Searchsploit / ExploitDB | GNU General Public License v2.0 |
-| Patator | GNU General Public License v2.0 |
-| DVWA | GNU General Public License v3.0 |
-| OWASP Juice Shop | MIT License |
-| WebGoat | Apache License 2.0 |
-| Redis | Redis Source Available License 2.0 (RSALv2) |
-| Next.js | MIT License |
-| Python / Flask | Python Software Foundation License / BSD |
+| Herramienta              | Licencia                                    |
+| ------------------------ | ------------------------------------------- |
+| Nmap                     | Nmap Public Source License (NPSL)           |
+| OWASP ZAP                | Apache License 2.0                          |
+| SQLMap                   | GNU General Public License v2.0             |
+| Nuclei                   | MIT License                                 |
+| Gobuster                 | Apache License 2.0                          |
+| ffuf                     | MIT License                                 |
+| Metasploit Framework     | BSD 3-Clause "New" License                  |
+| Searchsploit / ExploitDB | GNU General Public License v2.0             |
+| Patator                  | GNU General Public License v2.0             |
+| DVWA                     | GNU General Public License v3.0             |
+| OWASP Juice Shop         | MIT License                                 |
+| WebGoat                  | Apache License 2.0                          |
+| Redis                    | Redis Source Available License 2.0 (RSALv2) |
+| Next.js                  | MIT License                                 |
+| Python / Flask           | Python Software Foundation License / BSD    |
 
 ---
 
@@ -814,43 +824,43 @@ Al instalar y usar PentaWark, el operador acepta implícitamente:
 
 ### Legislación colombiana
 
-- Congreso de Colombia. (2009). *Ley 1273 de 2009 — Protección de la información y de los datos*. https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=34492
-- Congreso de Colombia. (2008). *Ley 1266 de 2008 — Habeas Data Financiero*. https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=34488
-- Congreso de Colombia. (2012). *Ley 1581 de 2012 — Protección de Datos Personales*. https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981
-- Presidencia de la República. (2015). *Decreto 1078 de 2015 — Decreto Único Reglamentario Sector TIC*. https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=72925
+- Congreso de Colombia. (2009). _Ley 1273 de 2009 — Protección de la información y de los datos_. https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=34492
+- Congreso de Colombia. (2008). _Ley 1266 de 2008 — Habeas Data Financiero_. https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=34488
+- Congreso de Colombia. (2012). _Ley 1581 de 2012 — Protección de Datos Personales_. https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981
+- Presidencia de la República. (2015). _Decreto 1078 de 2015 — Decreto Único Reglamentario Sector TIC_. https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=72925
 
 ### Normativa internacional de referencia
 
-- Council of Europe. (2001). *Convention on Cybercrime (Budapest Convention)*. https://www.coe.int/en/web/conventions/full-list/-/conventions/treaty/185
-- European Parliament. (2013). *Directive 2013/40/EU on attacks against information systems*. https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32013L0040
-- European Parliament. (2022). *Directive NIS2 (2022/2555)*. https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32022L2555
-- U.S. Department of Justice. (2020). *Computer Fraud and Abuse Act (18 U.S.C. § 1030)*. https://www.justice.gov/jm/jm-9-48000-computer-fraud
+- Council of Europe. (2001). _Convention on Cybercrime (Budapest Convention)_. https://www.coe.int/en/web/conventions/full-list/-/conventions/treaty/185
+- European Parliament. (2013). _Directive 2013/40/EU on attacks against information systems_. https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32013L0040
+- European Parliament. (2022). _Directive NIS2 (2022/2555)_. https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32022L2555
+- U.S. Department of Justice. (2020). _Computer Fraud and Abuse Act (18 U.S.C. § 1030)_. https://www.justice.gov/jm/jm-9-48000-computer-fraud
 
 ### Estándares y marcos éticos
 
-- EC-Council. (2024). *CEH Code of Ethics*. https://www.eccouncil.org/code-of-ethics/
-- (ISC)². (2024). *Code of Ethics*. https://www.isc2.org/Ethics
-- OWASP Foundation. (2024). *OWASP Code of Ethics*. https://owasp.org/www-policy/legal/code-of-ethics
-- PTES Technical Guidelines. (2012). *Penetration Testing Execution Standard — Pre-engagement*. http://www.pentest-standard.org/index.php/Pre-engagement
-- NIST. (2008). *NIST SP 800-115: Technical Guide to Information Security Testing and Assessment*. https://csrc.nist.gov/publications/detail/sp/800-115/final
-- ISO/IEC 29147:2018. *Information technology — Security techniques — Vulnerability disclosure*. https://www.iso.org/standard/72311.html
+- EC-Council. (2024). _CEH Code of Ethics_. https://www.eccouncil.org/code-of-ethics/
+- (ISC)². (2024). _Code of Ethics_. https://www.isc2.org/Ethics
+- OWASP Foundation. (2024). _OWASP Code of Ethics_. https://owasp.org/www-policy/legal/code-of-ethics
+- PTES Technical Guidelines. (2012). _Penetration Testing Execution Standard — Pre-engagement_. http://www.pentest-standard.org/index.php/Pre-engagement
+- NIST. (2008). _NIST SP 800-115: Technical Guide to Information Security Testing and Assessment_. https://csrc.nist.gov/publications/detail/sp/800-115/final
+- ISO/IEC 29147:2018. _Information technology — Security techniques — Vulnerability disclosure_. https://www.iso.org/standard/72311.html
 
 ### Laboratorios vulnerables — Términos de uso
 
-- OWASP Juice Shop. *MIT License*. https://github.com/juice-shop/juice-shop/blob/master/LICENSE
-- DVWA. *GPL v3 + Legal Disclaimer*. https://github.com/digininja/DVWA/blob/master/README.md#legal
-- WebGoat. *Apache License 2.0*. https://github.com/WebGoat/WebGoat/blob/develop/LICENSE
+- OWASP Juice Shop. _MIT License_. https://github.com/juice-shop/juice-shop/blob/master/LICENSE
+- DVWA. _GPL v3 + Legal Disclaimer_. https://github.com/digininja/DVWA/blob/master/README.md#legal
+- WebGoat. _Apache License 2.0_. https://github.com/WebGoat/WebGoat/blob/develop/LICENSE
 
 ### Divulgación responsable
 
-- Google Project Zero. (2024). *Vulnerability Disclosure Policy*. https://googleprojectzero.blogspot.com/p/vulnerability-disclosure-faq.html
-- CISA. (2024). *Coordinated Vulnerability Disclosure Process*. https://www.cisa.gov/coordinated-vulnerability-disclosure-process
-- HackerOne. (2024). *Disclosure Guidelines*. https://hackerone.com/disclosure-guidelines
+- Google Project Zero. (2024). _Vulnerability Disclosure Policy_. https://googleprojectzero.blogspot.com/p/vulnerability-disclosure-faq.html
+- CISA. (2024). _Coordinated Vulnerability Disclosure Process_. https://www.cisa.gov/coordinated-vulnerability-disclosure-process
+- HackerOne. (2024). _Disclosure Guidelines_. https://hackerone.com/disclosure-guidelines
 
 ---
 
-*Documento elaborado como parte del Proyecto de Grado — Técnico en Seguridad de Aplicaciones Web.*
-*PentaWark — Cybersecurity · Ethical Hacking · Digital Intelligence*
 
-*Los controles técnicos descritos en la Sección 4 pueden verificarse directamente en el código fuente:*
-*`server/app.py` · `server/modules/metasploit.py` · `server/utils/reporter.py` · `docker-compose.yml` · `next.config.mjs`*
+_PentaWark — Cybersecurity · Ethical Hacking · Digital Intelligence_
+
+_Los controles técnicos descritos en la Sección 4 pueden verificarse directamente en el código fuente:_
+_`server/app.py` · `server/modules/metasploit.py` · `server/utils/reporter.py` · `docker-compose.yml` · `next.config.mjs`_

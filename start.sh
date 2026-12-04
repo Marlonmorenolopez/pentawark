@@ -14,7 +14,7 @@ warn()   { echo -e "${YELLOW}  ⚠${NC} $1"; }
 error()  { echo -e "${RED}  ✗${NC} $1"; }
 header() { echo -e "\n${BOLD}${CYAN}═══ $1 ═══${NC}"; }
 
-header "PentaWark v3.0 — Inicio"
+header "PentaWark — Inicio"
 
 # ── 1. Prerrequisitos ────────────────────────────────────────────────
 header "Verificando prerrequisitos"

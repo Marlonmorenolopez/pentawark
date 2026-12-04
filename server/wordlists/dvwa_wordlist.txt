@@ -1,4 +1,4 @@
-# SecureScan — DVWA specific wordlist
+# pentawark — DVWA specific wordlist
 # Rutas nativas de DVWA + PHP extensions comunes
 setup.php
 login.php

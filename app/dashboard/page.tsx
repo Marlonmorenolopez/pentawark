@@ -1,5 +1,5 @@
 'use client'
-// app/dashboard/page.tsx — PentaWark v5.0 · Cyber Security Command Center
+// app/dashboard/page.tsx — PentaWark  · Cyber Security Command Center
 //
 // FASE 3: reorganización visual sobre el Design System de Fase 2
 // (surface-0/1/2/3, glow-*, border-cyber/*). Reutiliza CyberStat (existía

@@ -1,5 +1,5 @@
 """
-server/skill_execution_registry.py — SecureScan Pro v5.0 · Fase 1
+server/skill_execution_registry.py — pentawark Pro v5.0 · Fase 1
 
 Registro backend de EJECUCIÓN de Skills. Es un archivo distinto y separado
 de lib/skills.ts (el Skill Registry del frontend), a propósito:
@@ -62,10 +62,11 @@ class SkillInputField:
     para validar y para construir los kwargs de la llamada al runner, sin
     contener lógica propia de ninguna herramienta.
     """
+
     name: str
-    source: Literal['option', 'dependency']
+    source: Literal["option", "dependency"]
     required: bool = False
-    type: Literal['string', 'list', 'dict', 'int'] = 'string'
+    type: Literal["string", "list", "dict", "int"] = "string"
     default: Any = None
 
 
@@ -91,15 +92,21 @@ class SkillInputSchema:
     casos sin cambiarles nada) es la corrección general: el Executor sigue
     sin saber nada de ninguna Skill en particular, solo lee este campo.
     """
+
     subject_kind: Literal[
-        'target_url', 'username', 'domain', 'email', 'source_path', 'image_ref',
+        "target_url",
+        "username",
+        "domain",
+        "email",
+        "source_path",
+        "image_ref",
         # Fase 2 (2026-11): 'jwt_token' -- el subject es un JWT ya emitido
         # (string "header.payload.signature"), no un target de red. Añadido
         # para jwt_tool, que no tiene equivalente entre los valores previos.
-        'jwt_token',
+        "jwt_token",
     ]
     fields: list = field(default_factory=list)
-    subject_kwarg: str = 'target'
+    subject_kwarg: str = "target"
 
 
 @dataclass(frozen=True)
@@ -112,7 +119,7 @@ class SkillRunnerEntry:
     runner_attr: str
     # 'available' = ejecutable; 'planned' = catalogada, inerte (mismo
     # significado que status en lib/skills.ts — ver Skill Registry frontend).
-    status: Literal['available', 'planned'] = 'available'
+    status: Literal["available", "planned"] = "available"
 
 
 # ─── Registro ────────────────────────────────────────────────────────────────
@@ -257,108 +264,233 @@ class SkillRunnerEntry:
 #   Sigue siendo una Skill independiente de 'zap': no lo reemplaza, no
 #   cambia su comportamiento ni su runner_attr ('run_zap_full').
 SKILL_EXECUTION_REGISTRY: dict[str, SkillRunnerEntry] = {
-    'nmap': SkillRunnerEntry(
-        skill_id='nmap',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[]),
-        runner_attr='run_nmap',
-        status='available',
+    "nmap": SkillRunnerEntry(
+        skill_id="nmap",
+        schema=SkillInputSchema(subject_kind="target_url", fields=[]),
+        runner_attr="run_nmap",
+        status="available",
     ),
-    'wappalyzer': SkillRunnerEntry(
-        skill_id='wappalyzer',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[]),
-        runner_attr='run_wappalyzer',
-        status='available',
+    "wappalyzer": SkillRunnerEntry(
+        skill_id="wappalyzer",
+        schema=SkillInputSchema(subject_kind="target_url", fields=[]),
+        runner_attr="run_wappalyzer",
+        status="available",
     ),
-    'patator': SkillRunnerEntry(
-        skill_id='patator',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[
-            SkillInputField('form_path', source='option', required=False, type='string', default=None),
-        ]),
-        runner_attr='run_patator',
-        status='available',
-    ),
-    'ffuf': SkillRunnerEntry(
-        skill_id='ffuf',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[
-            SkillInputField('fuzz_path', source='option', required=False, type='string', default='/FUZZ'),
-            SkillInputField('cookie', source='option', required=False, type='string', default=None),
-        ]),
-        runner_attr='run_ffuf',
-        status='available',
-    ),
-    'nuclei': SkillRunnerEntry(
-        skill_id='nuclei',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[
-            SkillInputField('cookie', source='option', required=False, type='string', default=None),
-        ]),
-        runner_attr='run_nuclei',
-        status='available',
-    ),
-    'gobuster': SkillRunnerEntry(
-        skill_id='gobuster',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[
-            SkillInputField('cookie', source='option', required=False, type='string', default=None),
-        ]),
-        runner_attr='run_gobuster',
-        status='available',
-    ),
-    'metasploit': SkillRunnerEntry(
-        skill_id='metasploit',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[
-            SkillInputField('ports', source='dependency', required=False, type='list', default=None),
-            SkillInputField('technologies', source='dependency', required=False, type='list', default=None),
-        ]),
-        runner_attr='run_metasploit',
-        status='available',
-    ),
-    'searchsploit': SkillRunnerEntry(
-        skill_id='searchsploit',
+    "patator": SkillRunnerEntry(
+        skill_id="patator",
         schema=SkillInputSchema(
-            subject_kind='target_url',
-            subject_kwarg='target',   # explícito: ver comentario arriba — es el 3er parámetro real, no el 1ro
+            subject_kind="target_url",
             fields=[
-                SkillInputField('technologies', source='dependency', required=False, type='list', default=[]),
-                SkillInputField('ports', source='dependency', required=False, type='list', default=[]),
+                SkillInputField(
+                    "form_path",
+                    source="option",
+                    required=False,
+                    type="string",
+                    default=None,
+                ),
             ],
         ),
-        runner_attr='search_exploits',
-        status='available',
+        runner_attr="run_patator",
+        status="available",
     ),
-    'zap': SkillRunnerEntry(
-        skill_id='zap',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[
-            SkillInputField('policy', source='option', required=False, type='string', default='Default Policy'),
-            SkillInputField('cookie', source='option', required=False, type='string', default=None),
-        ]),
-        runner_attr='run_zap_full',
-        status='available',
+    "ffuf": SkillRunnerEntry(
+        skill_id="ffuf",
+        schema=SkillInputSchema(
+            subject_kind="target_url",
+            fields=[
+                SkillInputField(
+                    "fuzz_path",
+                    source="option",
+                    required=False,
+                    type="string",
+                    default="/FUZZ",
+                ),
+                SkillInputField(
+                    "cookie",
+                    source="option",
+                    required=False,
+                    type="string",
+                    default=None,
+                ),
+            ],
+        ),
+        runner_attr="run_ffuf",
+        status="available",
     ),
-    'sqlmap': SkillRunnerEntry(
-        skill_id='sqlmap',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[
-            SkillInputField('params', source='option', required=False, type='string', default=None),
-            SkillInputField('cookie', source='option', required=False, type='string', default=None),
-            SkillInputField('data',   source='option', required=False, type='string', default=None),
-        ]),
-        runner_attr='run_sqlmap',
-        status='available',
+    "nuclei": SkillRunnerEntry(
+        skill_id="nuclei",
+        schema=SkillInputSchema(
+            subject_kind="target_url",
+            fields=[
+                SkillInputField(
+                    "cookie",
+                    source="option",
+                    required=False,
+                    type="string",
+                    default=None,
+                ),
+            ],
+        ),
+        runner_attr="run_nuclei",
+        status="available",
     ),
-    'injection_scanner': SkillRunnerEntry(
-        skill_id='injection_scanner',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[
-            SkillInputField('cookie',     source='option', required=False, type='string', default=None),
-            SkillInputField('techniques', source='option', required=False, type='list',   default=None),
-        ]),
-        runner_attr='run_injection_scan',
-        status='available',
+    "gobuster": SkillRunnerEntry(
+        skill_id="gobuster",
+        schema=SkillInputSchema(
+            subject_kind="target_url",
+            fields=[
+                SkillInputField(
+                    "cookie",
+                    source="option",
+                    required=False,
+                    type="string",
+                    default=None,
+                ),
+            ],
+        ),
+        runner_attr="run_gobuster",
+        status="available",
     ),
-    'zap-spider': SkillRunnerEntry(
-        skill_id='zap-spider',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[
-            SkillInputField('max_children', source='option', required=False, type='int', default=50),
-        ]),
-        runner_attr='run_zap_spider',
-        status='available',
+    "metasploit": SkillRunnerEntry(
+        skill_id="metasploit",
+        schema=SkillInputSchema(
+            subject_kind="target_url",
+            fields=[
+                SkillInputField(
+                    "ports",
+                    source="dependency",
+                    required=False,
+                    type="list",
+                    default=None,
+                ),
+                SkillInputField(
+                    "technologies",
+                    source="dependency",
+                    required=False,
+                    type="list",
+                    default=None,
+                ),
+            ],
+        ),
+        runner_attr="run_metasploit",
+        status="available",
+    ),
+    "searchsploit": SkillRunnerEntry(
+        skill_id="searchsploit",
+        schema=SkillInputSchema(
+            subject_kind="target_url",
+            subject_kwarg="target",  # explícito: ver comentario arriba — es el 3er parámetro real, no el 1ro
+            fields=[
+                SkillInputField(
+                    "technologies",
+                    source="dependency",
+                    required=False,
+                    type="list",
+                    default=[],
+                ),
+                SkillInputField(
+                    "ports",
+                    source="dependency",
+                    required=False,
+                    type="list",
+                    default=[],
+                ),
+            ],
+        ),
+        runner_attr="search_exploits",
+        status="available",
+    ),
+    "zap": SkillRunnerEntry(
+        skill_id="zap",
+        schema=SkillInputSchema(
+            subject_kind="target_url",
+            fields=[
+                SkillInputField(
+                    "policy",
+                    source="option",
+                    required=False,
+                    type="string",
+                    default="Default Policy",
+                ),
+                SkillInputField(
+                    "cookie",
+                    source="option",
+                    required=False,
+                    type="string",
+                    default=None,
+                ),
+            ],
+        ),
+        runner_attr="run_zap_full",
+        status="available",
+    ),
+    "sqlmap": SkillRunnerEntry(
+        skill_id="sqlmap",
+        schema=SkillInputSchema(
+            subject_kind="target_url",
+            fields=[
+                SkillInputField(
+                    "params",
+                    source="option",
+                    required=False,
+                    type="string",
+                    default=None,
+                ),
+                SkillInputField(
+                    "cookie",
+                    source="option",
+                    required=False,
+                    type="string",
+                    default=None,
+                ),
+                SkillInputField(
+                    "data", source="option", required=False, type="string", default=None
+                ),
+            ],
+        ),
+        runner_attr="run_sqlmap",
+        status="available",
+    ),
+    "injection_scanner": SkillRunnerEntry(
+        skill_id="injection_scanner",
+        schema=SkillInputSchema(
+            subject_kind="target_url",
+            fields=[
+                SkillInputField(
+                    "cookie",
+                    source="option",
+                    required=False,
+                    type="string",
+                    default=None,
+                ),
+                SkillInputField(
+                    "techniques",
+                    source="option",
+                    required=False,
+                    type="list",
+                    default=None,
+                ),
+            ],
+        ),
+        runner_attr="run_injection_scan",
+        status="available",
+    ),
+    "zap-spider": SkillRunnerEntry(
+        skill_id="zap-spider",
+        schema=SkillInputSchema(
+            subject_kind="target_url",
+            fields=[
+                SkillInputField(
+                    "max_children",
+                    source="option",
+                    required=False,
+                    type="int",
+                    default=50,
+                ),
+            ],
+        ),
+        runner_attr="run_zap_spider",
+        status="available",
     ),
     # Fase 1 de la auditoría de cobertura de vulnerabilidades (2026-11,
     # autorizada por el usuario): orchestrator.run_testssl(target) ->
@@ -366,11 +498,11 @@ SKILL_EXECUTION_REGISTRY: dict[str, SkillRunnerEntry] = {
     # Huella Digital) vía modules/pentesting/testssl_scanner.py, no una
     # segunda integración de testssl.sh. Mismo criterio que 'zap-spider':
     # sin `fields` propios, `target` es el único parámetro real del runner.
-    'testssl': SkillRunnerEntry(
-        skill_id='testssl',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[]),
-        runner_attr='run_testssl',
-        status='available',
+    "testssl": SkillRunnerEntry(
+        skill_id="testssl",
+        schema=SkillInputSchema(subject_kind="target_url", fields=[]),
+        runner_attr="run_testssl",
+        status="available",
     ),
     # Fase 2 del plan (2026-11, autorizada por el usuario): jwt_tool y
     # graphql-cop. Ver sus respectivos módulos
@@ -381,25 +513,25 @@ SKILL_EXECUTION_REGISTRY: dict[str, SkillRunnerEntry] = {
     # target -- es el JWT mismo. subject_kwarg='token' porque
     # orchestrator.run_jwt_tool(token) usa ese nombre de parámetro (no
     # 'target', que sería engañoso aquí).
-    'jwt-tool': SkillRunnerEntry(
-        skill_id='jwt-tool',
+    "jwt-tool": SkillRunnerEntry(
+        skill_id="jwt-tool",
         schema=SkillInputSchema(
-            subject_kind='jwt_token',
-            subject_kwarg='token',
+            subject_kind="jwt_token",
+            subject_kwarg="token",
             fields=[],
         ),
-        runner_attr='run_jwt_tool',
-        status='available',
+        runner_attr="run_jwt_tool",
+        status="available",
     ),
     # graphql-cop: subject_kind sigue siendo 'target_url' como las demás,
     # pero documentalmente debe ser el endpoint GraphQL (ej.
     # http://target/graphql), no la raíz del sitio -- ver el docstring de
     # orchestrator.run_graphql_cop().
-    'graphql-cop': SkillRunnerEntry(
-        skill_id='graphql-cop',
-        schema=SkillInputSchema(subject_kind='target_url', fields=[]),
-        runner_attr='run_graphql_cop',
-        status='available',
+    "graphql-cop": SkillRunnerEntry(
+        skill_id="graphql-cop",
+        schema=SkillInputSchema(subject_kind="target_url", fields=[]),
+        runner_attr="run_graphql_cop",
+        status="available",
     ),
 }
 

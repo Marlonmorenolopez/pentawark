@@ -1,10 +1,10 @@
 #!/bin/sh
 # ============================================================
-# SecureScan Pro — entrypoint.sh
+# pentawark Pro — entrypoint.sh
 # Inicialización robusta antes de arrancar gunicorn
 # ============================================================
 set -e
-echo "═══ SecureScan Pro — Inicializando backend ═══"
+echo "═══ pentawark Pro — Inicializando backend ═══"
 
 # 0. Corregir permisos — necesario cuando se monta ./server:/app
 # como volumen, ya que Git no preserva permisos de lectura para otros

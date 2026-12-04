@@ -1,5 +1,5 @@
 'use client'
-// app/page.tsx — PentaWark v5.0 · Cyber Security Command Center Entry
+// app/page.tsx — PentaWark  · Cyber Security Command Center Entry
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -558,7 +558,7 @@ export default function HomePage() {
         <div className="container mx-auto px-4 text-center">
           <div className="flex items-center justify-center gap-2">
             <Shield className="h-4 w-4 text-[var(--cyber-accent)]" />
-            <span className="font-mono text-sm font-semibold">PentaWark v5.0</span>
+            <span className="font-mono text-sm font-semibold">PentaWark </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {t('landing.footerTagline')}

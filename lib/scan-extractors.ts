@@ -1,4 +1,4 @@
-// lib/scan-extractors.ts — PentaWark v5.0
+// lib/scan-extractors.ts — PentaWark 
 //
 // EXTRACCIÓN de resultados reales del scan para las dos experiencias de la
 // plataforma:

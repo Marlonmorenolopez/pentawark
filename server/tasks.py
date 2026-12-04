@@ -1,5 +1,5 @@
 """
-Tareas Celery de SecureScan Pro.
+Tareas Celery de pentawark Pro.
 
 REGLA DE ORO: estas tareas NO reimplementan ningún scanner ni orchestrator.
 Cada tarea es una envoltura delgada que:
@@ -22,51 +22,60 @@ import logging
 
 from celery_app import celery_app
 
-logger = logging.getLogger('securescan.tasks')
+logger = logging.getLogger("pentawark.tasks")
 
 
-@celery_app.task(name='tasks.run_scan_task', bind=True, max_retries=0)
+@celery_app.task(name="tasks.run_scan_task", bind=True, max_retries=0)
 def run_scan_task(self, job_id: str, target: str, options: dict):
-    import app as securescan_app
+    import app as pentawark_app
+
     logger.info("[celery] run_scan_task job=%s target=%s", job_id, target[:80])
-    securescan_app.run_scan(job_id, target, options)
+    pentawark_app.run_scan(job_id, target, options)
 
 
-@celery_app.task(name='tasks.run_code_scan_task', bind=True, max_retries=0)
+@celery_app.task(name="tasks.run_code_scan_task", bind=True, max_retries=0)
 def run_code_scan_task(self, job_id: str, source_type: str, source_value: str):
-    import app as securescan_app
-    logger.info("[celery] run_code_scan_task job=%s source_type=%s", job_id, source_type)
-    securescan_app.run_code_scan(job_id, source_type, source_value)
+    import app as pentawark_app
+
+    logger.info(
+        "[celery] run_code_scan_task job=%s source_type=%s", job_id, source_type
+    )
+    pentawark_app.run_code_scan(job_id, source_type, source_value)
 
 
-@celery_app.task(name='tasks.run_sherlock_task', bind=True, max_retries=0)
+@celery_app.task(name="tasks.run_sherlock_task", bind=True, max_retries=0)
 def run_sherlock_task(self, job_id: str, username: str):
-    import app as securescan_app
+    import app as pentawark_app
+
     logger.info("[celery] run_sherlock_task job=%s", job_id)
-    securescan_app.run_sherlock_scan(job_id, username)
+    pentawark_app.run_sherlock_scan(job_id, username)
 
 
-@celery_app.task(name='tasks.run_harvester_task', bind=True, max_retries=0)
+@celery_app.task(name="tasks.run_harvester_task", bind=True, max_retries=0)
 def run_harvester_task(self, job_id: str, domain: str):
-    import app as securescan_app
+    import app as pentawark_app
+
     logger.info("[celery] run_harvester_task job=%s domain=%s", job_id, domain)
-    securescan_app.run_harvester_scan(job_id, domain)
+    pentawark_app.run_harvester_scan(job_id, domain)
 
 
-@celery_app.task(name='tasks.run_skill_task', bind=True, max_retries=0)
-def run_skill_task(self, job_id: str, skill_id: str, subject: str, options: dict, dependencies: dict):
+@celery_app.task(name="tasks.run_skill_task", bind=True, max_retries=0)
+def run_skill_task(
+    self, job_id: str, skill_id: str, subject: str, options: dict, dependencies: dict
+):
     """
     Fase 1 — ejecución individual de Skills (server/skill_executor.py).
     Misma envoltura delgada que las tareas de arriba: llama directamente a
     run_skill_job (server/app.py), que a su vez usa SkillExecutor + el
     runner EXISTENTE (orchestrator.run_nmap, etc.) — no reimplementa nada.
     """
-    import app as securescan_app
+    import app as pentawark_app
+
     logger.info("[celery] run_skill_task job=%s skill=%s", job_id, skill_id)
-    securescan_app.run_skill_job(job_id, skill_id, subject, options, dependencies)
+    pentawark_app.run_skill_job(job_id, skill_id, subject, options, dependencies)
 
 
-@celery_app.task(name='tasks.check_scheduled_scans')
+@celery_app.task(name="tasks.check_scheduled_scans")
 def check_scheduled_scans():
     """
     Tarea periódica de Celery Beat (ver celery_app.py: beat_schedule).
@@ -79,4 +88,5 @@ def check_scheduled_scans():
     'created_by': 'scheduler'.
     """
     import scheduler
+
     scheduler.run_due_schedules()

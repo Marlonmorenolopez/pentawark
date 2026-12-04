@@ -1,5 +1,5 @@
 # ============================================================
-# SecureScan Pro v3.0 — docker-compose.yml
+# PentaWark — docker-compose.yml
 # CORRECCIONES APLICADAS:
 #  1. Añadido servicio frontend (Next.js) — todo arranca con un solo comando
 #  2. api ya NO depende de msfrpcd con service_healthy (era frágil, lo bloqueaba)
@@ -22,7 +22,7 @@ services:
         NEXT_PUBLIC_API_TOKEN: ${API_TOKEN:-}
         NEXT_PUBLIC_API_URL: http://localhost:5000
         BACKEND_URL: http://api:5000
-    container_name: securescan-frontend
+    container_name: pentawark-frontend
     ports:
       - "3000:3000"
     environment:
@@ -34,7 +34,7 @@ services:
       api:
         condition: service_healthy
     networks:
-      - securescan-net
+      - pentawark-net
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000"]
@@ -50,7 +50,7 @@ services:
       dockerfile: Dockerfile
       args:
         NVD_API_KEY: ${NVD_API_KEY:-}
-    container_name: securescan-api
+    container_name: pentawark-api
     ports:
       - "5000:5000"
     environment:
@@ -62,7 +62,7 @@ services:
       - TZ=America/Bogota
       - ZAP_API_URL=http://zap:8080
       - SQLMAP_API_URL=http://sqlmapapi:8775
-      - ZAP_API_KEY=${ZAP_API_KEY:-securescan-dev-key-2024}
+      - ZAP_API_KEY=${ZAP_API_KEY:-pentawark-dev-key-2024}
       # Ejecución de Jobs: 'auto' intenta Celery (celery-worker) y cae a
       # threading.Thread si el broker no responde; 'celery' u 'thread'
       # para forzar un modo. Ver server/job_executor.py.
@@ -81,10 +81,10 @@ services:
       - WEBHOOK_MAX_RETRIES=${WEBHOOK_MAX_RETRIES:-2}
       - OSINT_CACHE_TTL_SECONDS=${OSINT_CACHE_TTL_SECONDS:-3600}
       # Timeouts (segundos)
-      - SCAN_TIMEOUT_ZAP=1200
+      - SCAN_TIMEOUT_ZAP=${SCAN_TIMEOUT_ZAP:-1800}
       - SCAN_TIMEOUT_NMAP=300
       - SCAN_TIMEOUT_GOBUSTER=300
-      - SCAN_TIMEOUT_NUCLEI=1200
+      - SCAN_TIMEOUT_NUCLEI=${SCAN_TIMEOUT_NUCLEI:-1800}
       - SCAN_TIMEOUT_SQLMAP=600
       - SCAN_TIMEOUT_PATATOR=180
       - SCAN_TIMEOUT_FFUF=300
@@ -175,7 +175,7 @@ services:
       - "132"
       - "0"
     networks:
-      - securescan-net
+      - pentawark-net
       - lab-net
     cap_add:
       - NET_RAW
@@ -203,7 +203,7 @@ services:
       dockerfile: Dockerfile
       args:
         NVD_API_KEY: ${NVD_API_KEY:-}
-    container_name: securescan-celery-worker
+    container_name: pentawark-celery-worker
     command: >
       sh -c "
       celery -A celery_app.celery_app worker
@@ -227,11 +227,11 @@ services:
       - TZ=America/Bogota
       - ZAP_API_URL=http://zap:8080
       - SQLMAP_API_URL=http://sqlmapapi:8775
-      - ZAP_API_KEY=${ZAP_API_KEY:-securescan-dev-key-2024}
-      - SCAN_TIMEOUT_ZAP=1200
+      - ZAP_API_KEY=${ZAP_API_KEY:-pentawark-dev-key-2024}
+      - SCAN_TIMEOUT_ZAP=${SCAN_TIMEOUT_ZAP:-1800}
       - SCAN_TIMEOUT_NMAP=300
       - SCAN_TIMEOUT_GOBUSTER=300
-      - SCAN_TIMEOUT_NUCLEI=1200
+      - SCAN_TIMEOUT_NUCLEI=${SCAN_TIMEOUT_NUCLEI:-1800}
       - SCAN_TIMEOUT_SQLMAP=600
       - SCAN_TIMEOUT_PATATOR=180
       - SCAN_TIMEOUT_FFUF=300
@@ -318,7 +318,7 @@ services:
       - "132"
       - "0"
     networks:
-      - securescan-net
+      - pentawark-net
       - lab-net
     cap_add:
       - NET_RAW
@@ -350,7 +350,7 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
-    container_name: securescan-celery-beat
+    container_name: pentawark-celery-beat
     command: >
       sh -c "
       celery -A celery_app.celery_app beat
@@ -372,7 +372,7 @@ services:
     volumes:
       - ./server:/app
     networks:
-      - securescan-net
+      - pentawark-net
     restart: unless-stopped
     # FIX: mismo problema que celery-worker (hereda el healthcheck de
     # api/gunicorn del Dockerfile, que nunca puede pasar acá). Beat no
@@ -386,7 +386,7 @@ services:
   # ── Redis ────────────────────────────────────────────────────────────
   redis:
     image: redis:7-alpine
-    container_name: securescan-redis
+    container_name: pentawark-redis
     ports:
       - "127.0.0.1:6379:6379"
     command: >
@@ -399,7 +399,7 @@ services:
     volumes:
       - redis-data:/data
     networks:
-      - securescan-net
+      - pentawark-net
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-changeme-redis-password}", "ping"]
@@ -410,16 +410,16 @@ services:
   # ── OWASP ZAP ────────────────────────────────────────────────────────
   zap:
     image: ghcr.io/zaproxy/zaproxy:stable
-    container_name: securescan-zap
+    container_name: pentawark-zap
     ports:
       - "8080:8080"
     environment:
-      - ZAP_API_KEY=${ZAP_API_KEY:-securescan-dev-key-2024}
+      - ZAP_API_KEY=${ZAP_API_KEY:-pentawark-dev-key-2024}
     command: >
       zap.sh -daemon
       -host 0.0.0.0
       -port 8080
-      -config api.key=${ZAP_API_KEY:-securescan-dev-key-2024}
+      -config api.key=${ZAP_API_KEY:-pentawark-dev-key-2024}
       -config api.addrs.addr.name=.*
       -config api.addrs.addr.regex=true
       -config scanner.antiCSRF.tokenNames=csrf_token,_token,user_token
@@ -428,7 +428,7 @@ services:
       -config spider.thread=5
       -config scanner.threadPerHost=3
     networks:
-      - securescan-net
+      - pentawark-net
       - lab-net
     restart: unless-stopped
     deploy:
@@ -438,7 +438,7 @@ services:
         reservations:
           memory: 512M
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/JSON/core/view/version/?apikey=${ZAP_API_KEY:-securescan-dev-key-2024}"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/JSON/core/view/version/?apikey=${ZAP_API_KEY:-pentawark-dev-key-2024}"]
       interval: 30s
       timeout: 10s
       start_period: 60s
@@ -450,12 +450,12 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
-    container_name: securescan-sqlmapapi
+    container_name: pentawark-sqlmapapi
     command: ["python3", "/opt/sqlmap/sqlmapapi.py", "-s", "-H", "0.0.0.0", "-p", "8775", "--username", "scanner", "--password", "${SQLMAP_API_PASSWORD:-sqlmapsecret}"]
     ports:
       - "127.0.0.1:8775:8775"
     networks:
-      - securescan-net
+      - pentawark-net
       - lab-net
     restart: unless-stopped
     healthcheck:
@@ -561,19 +561,19 @@ services:
   # ── Metasploit RPC daemon ─────────────────────────────────────────────
   msfrpcd:
     image: metasploitframework/metasploit-framework:latest
-    container_name: securescan-msfrpcd
+    container_name: pentawark-msfrpcd
     entrypoint: ["bash", "-c"]
     command:
       - "/usr/src/metasploit-framework/msfrpcd -P ${MSF_PASSWORD:-msf} -S -a 0.0.0.0 -p 55553 -f"
     environment:
       - MSF_PASSWORD=${MSF_PASSWORD:-msf}
     # Sin publicar el puerto 55553 en el host: la API y Celery se conectan por
-    # la red interna de Docker (securescan-net). En Windows el puerto suele
+    # la red interna de Docker (pentawark-net). En Windows el puerto suele
     # estar reservado por Hyper-V/WinNAT y publicarlo rompe el arranque.
     volumes:
       - msf-data:/root/.msf4
     networks:
-      - securescan-net
+      - pentawark-net
       - lab-net
     cap_add:
       - NET_RAW
@@ -588,7 +588,7 @@ services:
 
 # ── Redes ─────────────────────────────────────────────────────────────────────
 networks:
-  securescan-net:
+  pentawark-net:
     driver: bridge
     ipam:
       config:

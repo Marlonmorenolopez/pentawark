@@ -1,5 +1,5 @@
 'use client'
-// components/footprint/FootprintForm.tsx — PentaWark v5.0
+// components/footprint/FootprintForm.tsx — PentaWark 
 //
 // Lanzador del módulo HUELLA DIGITAL. Independiente de Pentesting (Fase 1.5):
 // usa su propio endpoint, POST /api/footprint, vía startFootprintScan() de

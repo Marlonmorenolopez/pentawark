@@ -1,4 +1,4 @@
-# PentaWark v3.0 - Security Guide
+# PentaWark - Security Guide
 
 ## Security Architecture
 
@@ -8,12 +8,13 @@ All user inputs are validated using Zod schemas on the frontend and Pydantic on 
 
 ```typescript
 // Frontend validation
-const urlSchema = z.string()
-  .url('Invalid URL format')
-  .refine(url => {
-    const parsed = new URL(url)
-    return ['http:', 'https:'].includes(parsed.protocol)
-  }, 'Only HTTP/HTTPS protocols allowed')
+const urlSchema = z
+  .string()
+  .url("Invalid URL format")
+  .refine((url) => {
+    const parsed = new URL(url);
+    return ["http:", "https:"].includes(parsed.protocol);
+  }, "Only HTTP/HTTPS protocols allowed");
 ```
 
 ```python
@@ -21,7 +22,7 @@ const urlSchema = z.string()
 class ScanRequest(BaseModel):
     target_url: HttpUrl
     scan_type: Literal['quick', 'standard', 'full']
-    
+
     @validator('target_url')
     def validate_target(cls, v):
         # Additional security checks
@@ -32,16 +33,16 @@ class ScanRequest(BaseModel):
 
 API endpoints are protected with configurable rate limits:
 
-| Endpoint | Limit | Window |
-|----------|-------|--------|
-| /api/scan | 10 | 1 minute |
-| /api/status | 60 | 1 minute |
-| /api/report | 20 | 1 minute |
+| Endpoint    | Limit | Window   |
+| ----------- | ----- | -------- |
+| /api/scan   | 10    | 1 minute |
+| /api/status | 60    | 1 minute |
+| /api/report | 20    | 1 minute |
 
 ### CORS Configuration
 
 ```python
-CORS(app, 
+CORS(app,
     origins=['https://yourdomain.com'],
     methods=['GET', 'POST'],
     allow_headers=['Content-Type', 'Authorization']
@@ -63,16 +64,19 @@ Strict-Transport-Security: max-age=31536000
 ## Vulnerability Prevention
 
 ### XSS Prevention
+
 - All user input sanitized before display
 - React's automatic escaping
 - Content-Security-Policy headers
 
 ### SQL Injection Prevention
+
 - Parameterized queries only
 - Input validation with strict types
 - No raw SQL execution
 
 ### CSRF Protection
+
 - SameSite cookies
 - CSRF tokens for state-changing operations
 - Origin validation
@@ -80,6 +84,7 @@ Strict-Transport-Security: max-age=31536000
 ## Secure Deployment
 
 ### Environment Variables
+
 ```bash
 # Required for production
 SECRET_KEY=<random-32-char-string>
@@ -88,6 +93,7 @@ DEBUG=false
 ```
 
 ### Docker Security
+
 - Non-root container user
 - Read-only filesystem where possible
 - Network isolation between services
@@ -96,14 +102,18 @@ DEBUG=false
 ## Incident Response
 
 ### Logging
+
 All security events are logged:
+
 - Authentication attempts
 - Rate limit violations
 - Validation failures
 - Scan completions
 
 ### Monitoring
+
 Recommended monitoring setup:
+
 - Application logs to central SIEM
 - Alerting on anomalous patterns
 - Regular security audits

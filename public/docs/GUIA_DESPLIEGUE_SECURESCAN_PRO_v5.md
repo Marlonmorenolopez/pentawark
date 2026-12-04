@@ -1,15 +1,17 @@
 # GUÍA DE DESPLIEGUE COMPLETA
-## PentaWark v5.0 — Instalación, Configuración y Operación
 
-**Autor:** Técnico en Seguridad de Aplicaciones Web
-**Programa:** Técnico en Seguridad de Aplicaciones Web
-**Versión del sistema:** 5.0.0 (Dockerfile backend v3.1.3 / Dockerfile frontend v4)
-**Fecha de actualización:** Julio 2026
+## PentaWark — Instalación, Configuración y Operación
+
+**Autor:** 
+**Programa:** 
+**Versión del sistema:** 
+**Fecha de actualización:** 
 **Entornos probados:** Kali Linux 2024.x · Ubuntu 24.04 LTS · Windows 11 + Docker Desktop
 
 ---
 
 > 💡 **¿Cuánto tarda la instalación completa?**
+>
 > - Primera vez (descarga todo): **20–40 minutos** según velocidad de internet
 > - Veces siguientes (imágenes ya construidas): **2–4 minutos**
 
@@ -42,13 +44,13 @@
 
 ### 1.1 Hardware mínimo
 
-| Recurso | Mínimo | Recomendado | Por qué |
-|---|---|---|---|
-| **CPU** | 4 núcleos | 6+ núcleos | ZAP y Nuclei son CPU-intensivos |
-| **RAM** | 8 GB | 16 GB | ZAP usa hasta 3 GB solo, Metasploit ~1.5 GB |
-| **Disco** | 25 GB libres | 40 GB libres | SecLists ~1.5 GB, imágenes Docker ~8 GB total |
-| **Tipo de disco** | HDD | SSD | Acelera los builds significativamente |
-| **Arquitectura** | x86_64 (amd64) | x86_64 (amd64) | ARM no compatible |
+| Recurso           | Mínimo         | Recomendado    | Por qué                                       |
+| ----------------- | -------------- | -------------- | --------------------------------------------- |
+| **CPU**           | 4 núcleos      | 6+ núcleos     | ZAP y Nuclei son CPU-intensivos               |
+| **RAM**           | 8 GB           | 16 GB          | ZAP usa hasta 3 GB solo, Metasploit ~1.5 GB   |
+| **Disco**         | 25 GB libres   | 40 GB libres   | SecLists ~1.5 GB, imágenes Docker ~8 GB total |
+| **Tipo de disco** | HDD            | SSD            | Acelera los builds significativamente         |
+| **Arquitectura**  | x86_64 (amd64) | x86_64 (amd64) | ARM no compatible                             |
 
 > ⚠️ **Nota sobre RAM:** Con todos los servicios activos durante un escaneo completo, el uso puede alcanzar **10–12 GB**. En sistemas con 8 GB puede haber swap.
 
@@ -56,14 +58,14 @@
 
 ### 1.2 Sistemas operativos compatibles
 
-| Sistema Operativo | Estado | Notas |
-|---|---|---|
-| **Kali Linux 2024.x** | ✅ Entorno principal de desarrollo | Probado en VirtualBox y bare metal |
-| **Ubuntu 24.04 LTS** | ✅ Compatible | Recomendado para producción |
-| **Debian 12 (Bookworm)** | ✅ Compatible | Misma base que Kali |
-| **Windows 11 + Docker Desktop** | ⚠️ Compatible con pasos adicionales | Ver Sección 2.3 |
-| **macOS 13+ con Docker Desktop** | ⚠️ Compatible parcialmente | Sin soporte `NET_RAW` para nmap raw |
-| **ARM / Apple Silicon** | ❌ No compatible | Metasploit no tiene imagen arm64 |
+| Sistema Operativo                | Estado                              | Notas                               |
+| -------------------------------- | ----------------------------------- | ----------------------------------- |
+| **Kali Linux 2024.x**            | ✅ Entorno principal de desarrollo  | Probado en VirtualBox y bare metal  |
+| **Ubuntu 24.04 LTS**             | ✅ Compatible                       | Recomendado para producción         |
+| **Debian 12 (Bookworm)**         | ✅ Compatible                       | Misma base que Kali                 |
+| **Windows 11 + Docker Desktop**  | ⚠️ Compatible con pasos adicionales | Ver Sección 2.3                     |
+| **macOS 13+ con Docker Desktop** | ⚠️ Compatible parcialmente          | Sin soporte `NET_RAW` para nmap raw |
+| **ARM / Apple Silicon**          | ❌ No compatible                    | Metasploit no tiene imagen arm64    |
 
 ---
 
@@ -78,6 +80,7 @@ Antes de instalar PentaWark, necesitas tener estos tres programas instalados en 
 PentaWark requiere el **plugin Compose v2** (`docker compose` con espacio). **No** usa `docker-compose` con guión (versión v1 legacy).
 
 **Verificar si ya está instalado:**
+
 ```bash
 docker --version
 # Debe mostrar: Docker version 26.x.x o superior
@@ -87,6 +90,7 @@ docker compose version
 ```
 
 **Instalar en Kali Linux / Debian / Ubuntu:**
+
 ```bash
 # 1. Eliminar versiones antiguas si existen
 sudo apt-get remove -y docker docker-engine docker.io containerd runc 2>/dev/null || true
@@ -122,6 +126,7 @@ sudo systemctl start docker
 ```
 
 **Agregar tu usuario al grupo docker (para no escribir `sudo` en cada comando):**
+
 ```bash
 sudo usermod -aG docker $USER
 newgrp docker
@@ -150,11 +155,13 @@ sudo apt-get install -y git
 Si instalas en Windows, sigue estos pasos adicionales **antes** de continuar:
 
 **Paso 1 — Verificar y activar virtualización en la BIOS:**
+
 ```powershell
 # Abrir PowerShell como administrador y ejecutar:
 systeminfo | findstr /i "virtualization"
 # Debe decir: Virtualization Enabled In Firmware: Yes
 ```
+
 Si no muestra nada o dice `No`, debes activar **Intel Virtualization Technology** (o **SVM Mode** en AMD) en la BIOS de tu equipo antes de continuar.
 
 **Paso 2 — Instalar Docker Desktop:**
@@ -165,6 +172,7 @@ Durante la instalación, selecciona **"Use WSL 2 instead of Hyper-V"**.
 Espera hasta que Docker Desktop muestre **"Engine running"** en la esquina inferior izquierda antes de continuar.
 
 **Paso 3 — Aumentar timeout de Docker (importante para el build largo):**
+
 ```powershell
 $env:DOCKER_CLIENT_TIMEOUT=300
 $env:COMPOSE_HTTP_TIMEOUT=300
@@ -172,7 +180,7 @@ $env:COMPOSE_HTTP_TIMEOUT=300
 
 **Paso 4 — Usar PowerShell como administrador** para todos los comandos siguientes.
 
-> ⚠️ **En Windows, reemplaza `~/SecureScan` por `C:\SecureScan`** en todos los ejemplos de esta guía.
+> ⚠️ **En Windows, reemplaza `~/pentawark` por `C:\pentawark`** en todos los ejemplos de esta guía.
 
 ---
 
@@ -202,8 +210,8 @@ pnpm --version    # 8.15.0
 
 ```bash
 # Clonar el repositorio
-git clone https://github.com/Marlonmorenolopez/SecureScan.git ~/SecureScan
-cd ~/SecureScan
+git clone https://github.com/Marlonmorenolopez/pentawark.git ~/pentawark
+cd ~/pentawark
 
 # Verificar que la estructura es correcta
 ls
@@ -214,8 +222,8 @@ ls
 
 ```bash
 # Descomprimir el archivo
-unzip SecureScan.zip -d ~/SecureScan
-cd ~/SecureScan
+unzip pentawark.zip -d ~/pentawark
+cd ~/pentawark
 
 # Verificar la estructura
 ls
@@ -243,7 +251,7 @@ El archivo `.env` contiene todas las contraseñas y configuraciones del sistema.
 ### 4.1 Crear el archivo .env
 
 ```bash
-cd ~/SecureScan
+cd ~/pentawark
 
 # Si el proyecto incluye un .env.example, copiarlo como base
 cp .env.example .env
@@ -272,7 +280,7 @@ REDIS_PASSWORD=changeme-redis-password
 
 # ── OWASP ZAP ────────────────────────────────────────────────────────
 ZAP_API_URL=http://localhost:8080
-ZAP_API_KEY=securescan-dev-key-2024
+ZAP_API_KEY=pentawark-dev-key-2024
 
 # ── DVWA / MariaDB ────────────────────────────────────────────────────
 MYSQL_ROOT_PASSWORD=rootpassword
@@ -353,7 +361,7 @@ El script `start.sh` hace todo el trabajo: construye las imágenes, arranca los 
 ### 5.1 Ejecutar la instalación
 
 ```bash
-cd ~/SecureScan
+cd ~/pentawark
 
 # Dar permisos de ejecución (solo la primera vez)
 chmod +x start.sh verify.sh
@@ -403,11 +411,11 @@ El script ejecuta estos pasos automáticamente:
 
 ### 5.4 Tiempos esperados
 
-| Situación | Tiempo aproximado |
-|---|---|
-| **Primera instalación** (descarga todo desde cero) | 20–40 minutos |
-| **Instalaciones siguientes** (imágenes ya construidas) | 2–4 minutos |
-| **Solo arrancar** (sin rebuild, ya instalado) | 1–2 minutos |
+| Situación                                              | Tiempo aproximado |
+| ------------------------------------------------------ | ----------------- |
+| **Primera instalación** (descarga todo desde cero)     | 20–40 minutos     |
+| **Instalaciones siguientes** (imágenes ya construidas) | 2–4 minutos       |
+| **Solo arrancar** (sin rebuild, ya instalado)          | 1–2 minutos       |
 
 > 💡 El tiempo de la primera instalación depende de la velocidad de tu internet. Las descargas más pesadas son: SecLists (~1.5 GB), imagen de Metasploit (~1.5 GB), nuclei-templates (~300 MB) y ExploitDB (~200 MB).
 
@@ -440,7 +448,7 @@ Si prefieres control total sobre cada paso, o si el script automático falla en 
 ### Paso 1 — Construir las imágenes
 
 ```bash
-cd ~/SecureScan
+cd ~/pentawark
 
 # Construir el backend (tarda 15–30 min la primera vez)
 docker compose build api
@@ -529,16 +537,16 @@ NAME                   IMAGE                           STATUS
 dvwa                   ghcr.io/digininja/dvwa:latest   Up (healthy)
 dvwa-db                mariadb:10.11                   Up (healthy)
 juice-shop             bkimminich/juice-shop:v17.0.0   Up (healthy)
-securescan-api         securescan-api                  Up (healthy)
-securescan-frontend    securescan-frontend             Up (healthy)
-securescan-msfrpcd     metasploit-framework:latest     Up
-securescan-redis       redis:7-alpine                  Up (healthy)
-securescan-sqlmapapi   securescan-sqlmapapi            Up (healthy)
-securescan-zap         zaproxy:stable                  Up (healthy)
+pentawark-api         pentawark-api                  Up (healthy)
+pentawark-frontend    pentawark-frontend             Up (healthy)
+pentawark-msfrpcd     metasploit-framework:latest     Up
+pentawark-redis       redis:7-alpine                  Up (healthy)
+pentawark-sqlmapapi   pentawark-sqlmapapi            Up (healthy)
+pentawark-zap         zaproxy:stable                  Up (healthy)
 webgoat                webgoat/webgoat:latest          Up (healthy)
 ```
 
-> **Nota:** `securescan-msfrpcd` puede aparecer sin `(healthy)` durante los primeros 2–5 minutos. Esto es normal. El sistema sigue funcionando.
+> **Nota:** `pentawark-msfrpcd` puede aparecer sin `(healthy)` durante los primeros 2–5 minutos. Esto es normal. El sistema sigue funcionando.
 
 ---
 
@@ -551,6 +559,7 @@ bash verify.sh
 ```
 
 Salida esperada cuando todo está correcto:
+
 ```
 ══ Resultado: 22 ✓  0 ✗ ══
 🟢 Todo OK — PentaWark listo para usar
@@ -564,6 +573,7 @@ curl -s http://localhost:5000/api/health | python3 -m json.tool
 ```
 
 Respuesta esperada:
+
 ```json
 {
   "status": "healthy",
@@ -571,9 +581,17 @@ Respuesta esperada:
   "storage": "connected",
   "zap_configured": true,
   "tools": [
-    "wappalyzer", "nmap", "gobuster", "zap", "searchsploit",
-    "metasploit", "nuclei", "sqlmap", "injection_scanner",
-    "patator", "ffuf"
+    "wappalyzer",
+    "nmap",
+    "gobuster",
+    "zap",
+    "searchsploit",
+    "metasploit",
+    "nuclei",
+    "sqlmap",
+    "injection_scanner",
+    "patator",
+    "ffuf"
   ]
 }
 ```
@@ -597,7 +615,7 @@ docker compose exec api bash -c "
 ```bash
 # La API debe poder alcanzar ZAP
 docker compose exec api curl -sf \
-  "http://zap:8080/JSON/core/view/version/?apikey=${ZAP_API_KEY:-securescan-dev-key-2024}"
+  "http://zap:8080/JSON/core/view/version/?apikey=${ZAP_API_KEY:-pentawark-dev-key-2024}"
 
 # La API debe poder alcanzar los laboratorios
 docker compose exec api curl -sf -o /dev/null -w "%{http_code}" http://juice-shop:3000
@@ -611,36 +629,36 @@ docker compose exec api curl -sf -o /dev/null -w "%{http_code}" http://webgoat:8
 
 ### 8.1 Acceso desde el navegador
 
-| Servicio | URL | ¿Para qué? |
-|---|---|---|
-| 🖥️ **PentaWark** | http://localhost:3000 | Interfaz principal |
-| ⚙️ **API Health** | http://localhost:5000/api/health | Verificar estado |
-| 🍊 **Juice Shop** | http://localhost:3001 | Laboratorio OWASP |
-| 💀 **DVWA** | http://localhost:3002 | Laboratorio vulnerable PHP |
-| 🐐 **WebGoat** | http://localhost:3003/WebGoat/ | Laboratorio Java |
+| Servicio          | URL                              | ¿Para qué?                 |
+| ----------------- | -------------------------------- | -------------------------- |
+| 🖥️ **PentaWark**  | http://localhost:3000            | Interfaz principal         |
+| ⚙️ **API Health** | http://localhost:5000/api/health | Verificar estado           |
+| 🍊 **Juice Shop** | http://localhost:3001            | Laboratorio OWASP          |
+| 💀 **DVWA**       | http://localhost:3002            | Laboratorio vulnerable PHP |
+| 🐐 **WebGoat**    | http://localhost:3003/WebGoat/   | Laboratorio Java           |
 
 ### 8.2 Puertos internos (no acceder directamente)
 
-| Servicio | Puerto | Descripción |
-|---|---|---|
-| Redis | `127.0.0.1:6379` | Solo accesible desde localhost |
-| SQLMap API | `127.0.0.1:8775` | Solo accesible desde localhost |
-| ZAP | `8080` | API de OWASP ZAP |
-| Metasploit RPC | `55553` | Daemon RPC de Metasploit |
+| Servicio       | Puerto           | Descripción                    |
+| -------------- | ---------------- | ------------------------------ |
+| Redis          | `127.0.0.1:6379` | Solo accesible desde localhost |
+| SQLMap API     | `127.0.0.1:8775` | Solo accesible desde localhost |
+| ZAP            | `8080`           | API de OWASP ZAP               |
+| Metasploit RPC | `55553`          | Daemon RPC de Metasploit       |
 
 ### 8.3 Tiempos de arranque por servicio
 
-| Servicio | Tiempo típico | Observaciones |
-|---|---|---|
-| Redis | 3–5 s | Muy rápido |
-| dvwa-db | 20–35 s | Inicialización MariaDB |
-| Juice Shop | 30–45 s | Node.js startup |
-| DVWA | 30–60 s | Depende de que dvwa-db esté listo |
-| WebGoat | 45–90 s | Java Spring Boot — el más lento de los labs |
-| ZAP | 45–90 s | JVM + carga de reglas de escaneo |
-| API | 15–25 s | Flask + Gunicorn |
-| Frontend | 20–40 s | Next.js server.js |
-| Metasploit | 120–300 s | El más lento — **no bloquea la API** |
+| Servicio   | Tiempo típico | Observaciones                               |
+| ---------- | ------------- | ------------------------------------------- |
+| Redis      | 3–5 s         | Muy rápido                                  |
+| dvwa-db    | 20–35 s       | Inicialización MariaDB                      |
+| Juice Shop | 30–45 s       | Node.js startup                             |
+| DVWA       | 30–60 s       | Depende de que dvwa-db esté listo           |
+| WebGoat    | 45–90 s       | Java Spring Boot — el más lento de los labs |
+| ZAP        | 45–90 s       | JVM + carga de reglas de escaneo            |
+| API        | 15–25 s       | Flask + Gunicorn                            |
+| Frontend   | 20–40 s       | Next.js server.js                           |
+| Metasploit | 120–300 s     | El más lento — **no bloquea la API**        |
 
 ---
 
@@ -648,11 +666,11 @@ docker compose exec api curl -sf -o /dev/null -w "%{http_code}" http://webgoat:8
 
 ### 9.1 Credenciales de acceso a los labs
 
-| Laboratorio | URL | Usuario | Contraseña |
-|---|---|---|---|
-| **DVWA** | http://localhost:3002 | `admin` | `password` |
-| **Juice Shop** | http://localhost:3001 | `admin@juice-sh.op` | `admin123` |
-| **WebGoat** | http://localhost:3003/WebGoat/ | `securescan` | `Password` |
+| Laboratorio    | URL                            | Usuario             | Contraseña |
+| -------------- | ------------------------------ | ------------------- | ---------- |
+| **DVWA**       | http://localhost:3002          | `admin`             | `password` |
+| **Juice Shop** | http://localhost:3001          | `admin@juice-sh.op` | `admin123` |
+| **WebGoat**    | http://localhost:3003/WebGoat/ | `pentawark`         | `Password` |
 
 > **Nota sobre DVWA:** PentaWark fuerza automáticamente el nivel de seguridad a `low` antes de cada escaneo. Esto es necesario para que todas las herramientas puedan detectar las vulnerabilidades correctamente.
 
@@ -660,14 +678,14 @@ docker compose exec api curl -sf -o /dev/null -w "%{http_code}" http://webgoat:8
 
 Estas credenciales están en el `.env` y solo se usan internamente entre los contenedores:
 
-| Servicio | Variable | Valor por defecto |
-|---|---|---|
-| Redis | `REDIS_PASSWORD` | `changeme-redis-password` |
-| DVWA / MariaDB root | `MYSQL_ROOT_PASSWORD` | `rootpassword` |
-| DVWA / MariaDB user | `MYSQL_PASSWORD` | `p@ssw0rd` |
-| Metasploit RPC | `MSF_PASSWORD` | `msf` |
-| ZAP API | `ZAP_API_KEY` | `securescan-dev-key-2024` |
-| SQLMap API | `SQLMAP_API_PASSWORD` | `sqlmapsecret` |
+| Servicio            | Variable              | Valor por defecto         |
+| ------------------- | --------------------- | ------------------------- |
+| Redis               | `REDIS_PASSWORD`      | `changeme-redis-password` |
+| DVWA / MariaDB root | `MYSQL_ROOT_PASSWORD` | `rootpassword`            |
+| DVWA / MariaDB user | `MYSQL_PASSWORD`      | `p@ssw0rd`                |
+| Metasploit RPC      | `MSF_PASSWORD`        | `msf`                     |
+| ZAP API             | `ZAP_API_KEY`         | `pentawark-dev-key-2024`  |
+| SQLMap API          | `SQLMAP_API_PASSWORD` | `sqlmapsecret`            |
 
 ---
 
@@ -801,6 +819,7 @@ INFO - Scan f8dbc36e completed for target http://dvwa:80
 ```
 
 **Mensajes normales que NO son errores:**
+
 - `API_TOKEN no configurado` → normal en laboratorio sin autenticación
 - `Usando SECRET_KEY de desarrollo` → normal con `FLASK_ENV=development`
 - `wappalyzer-cli no disponible — usando librería Python` → comportamiento esperado
@@ -819,10 +838,10 @@ Los reportes se guardan dentro del contenedor API en `/app/reports/`:
 docker compose exec api ls /app/reports/
 
 # Copiar todos los reportes al directorio actual del host
-docker cp securescan-api:/app/reports/ ./reportes-backup/
+docker cp pentawark-api:/app/reports/ ./reportes-backup/
 
 # Copiar un reporte específico
-docker cp securescan-api:/app/reports/report-<scan_id>.html ./reporte.html
+docker cp pentawark-api:/app/reports/report-<scan_id>.html ./reporte.html
 ```
 
 También puedes descargarlos directamente desde la interfaz en http://localhost:3000 → historial → icono de descarga.
@@ -842,8 +861,8 @@ docker compose exec redis \
 
 # Reinicializar DVWA desde cero
 docker compose down dvwa dvwa-db
-docker volume rm securescan_dvwa-db-data 2>/dev/null || \
-  docker volume rm securescan-main_dvwa-db-data
+docker volume rm pentawark_dvwa-db-data 2>/dev/null || \
+  docker volume rm pentawark-main_dvwa-db-data
 docker compose up -d dvwa-db
 sleep 30
 docker compose up -d dvwa
@@ -858,7 +877,7 @@ docker compose exec redis \
   redis-cli -a "${REDIS_PASSWORD:-changeme-redis-password}" BGSAVE
 
 # Copiar el archivo de datos al host
-docker cp securescan-redis:/data/dump.rdb ./redis-backup-$(date +%Y%m%d).rdb
+docker cp pentawark-redis:/data/dump.rdb ./redis-backup-$(date +%Y%m%d).rdb
 ```
 
 ---
@@ -870,7 +889,7 @@ Para modificar código y ver los cambios sin esperar a que Docker reconstruya la
 ### Backend Flask en local
 
 ```bash
-cd ~/SecureScan/server
+cd ~/pentawark/server
 
 # Crear entorno virtual Python
 python3 -m venv venv
@@ -897,7 +916,7 @@ python3 app.py
 ### Frontend Next.js en local (hot reload)
 
 ```bash
-cd ~/SecureScan
+cd ~/pentawark
 
 # Instalar dependencias (solo la primera vez)
 pnpm install
@@ -915,6 +934,7 @@ pnpm dev
 ```
 
 > **Importante:** Para el frontend en modo dev, para el contenedor frontend de Docker primero para que no haya conflicto en el puerto 3000:
+>
 > ```bash
 > docker compose stop frontend
 > ```
@@ -943,7 +963,7 @@ pnpm start
 ### Actualizar el código fuente
 
 ```bash
-cd ~/SecureScan
+cd ~/pentawark
 
 # Si usas Git
 git pull origin main
@@ -997,11 +1017,13 @@ docker compose exec api nuclei -update-templates
 ### ❌ Error: "SECRET_KEY debe ser una clave segura"
 
 **Síntoma:**
+
 ```log
 RuntimeError: SECRET_KEY debe ser una clave segura en producción.
 ```
 
 **Solución:**
+
 ```bash
 # Opción 1: Usar modo desarrollo (para laboratorio)
 sed -i 's/FLASK_ENV=production/FLASK_ENV=development/' .env
@@ -1020,6 +1042,7 @@ docker compose restart api
 **Causa:** La base de datos no terminó de inicializarse antes de que DVWA intentara conectarse.
 
 **Solución:**
+
 ```bash
 docker compose restart dvwa-db
 sleep 30
@@ -1037,12 +1060,14 @@ curl -sf -o /dev/null -L "http://localhost:3002/setup.php?initdb=true" || true
 **Causa:** El contenedor del frontend no arrancó correctamente o usa `https://` en vez de `http://`.
 
 **Verificación:**
+
 ```bash
 docker compose logs --tail=20 frontend
 docker compose ps | grep frontend
 ```
 
 **Solución:**
+
 ```bash
 # Asegurarse de usar http:// (sin la s)
 # URL correcta: http://localhost:3000
@@ -1061,12 +1086,14 @@ docker compose up -d frontend
 **Causa:** ZAP necesita ~60–90 segundos para arrancar completamente.
 
 **Verificación:**
+
 ```bash
-curl -sf "http://localhost:8080/JSON/core/view/version/?apikey=securescan-dev-key-2024"
+curl -sf "http://localhost:8080/JSON/core/view/version/?apikey=pentawark-dev-key-2024"
 # Si no responde, ZAP aún está cargando
 ```
 
 **Solución:**
+
 ```bash
 docker compose logs --tail=20 zap
 docker compose restart zap
@@ -1080,6 +1107,7 @@ docker compose restart zap
 **Causa:** `msfrpcd` aún está arrancando (puede tardar hasta 5 minutos desde que arranca el sistema).
 
 **Verificación:**
+
 ```bash
 docker compose logs --tail=10 msfrpcd
 # Buscar: "msfrpcd started on port 55553"
@@ -1097,6 +1125,7 @@ docker compose exec api bash -c \
 **Causa:** Redis no está disponible o la contraseña no coincide con la del `.env`.
 
 **Verificación:**
+
 ```bash
 docker compose exec redis \
   redis-cli -a "${REDIS_PASSWORD:-changeme-redis-password}" ping
@@ -1113,6 +1142,7 @@ grep -E "REDIS_URL|REDIS_PASSWORD" .env
 **Causa:** Tienes `docker-compose` v1 (legacy) pero no el plugin v2.
 
 **Solución:**
+
 ```bash
 sudo apt-get install -y docker-compose-plugin
 docker compose version
@@ -1126,6 +1156,7 @@ docker compose version
 **Causa:** La descarga de SecLists (~1.5 GB) o Metasploit puede fallar con conexiones inestables.
 
 **Solución:**
+
 ```bash
 # Aumentar los timeouts
 export DOCKER_CLIENT_TIMEOUT=300
@@ -1145,6 +1176,7 @@ docker compose build --progress=plain api 2>&1 | tail -50
 **Causa:** Un componente React está intentando usar un valor de `riskLevel` que no existe en el mapa de estilos.
 
 **Verificación:**
+
 ```bash
 # Abrir la consola del navegador (F12 → Console)
 # Buscar un error como: "Cannot read properties of undefined (reading 'bg')"
@@ -1166,6 +1198,7 @@ Si no existe, aplicar el archivo corregido del repositorio y reconstruir el fron
 **Causa:** Python 3.11 no permite barras invertidas dentro de expresiones f-string.
 
 **Síntoma:**
+
 ```log
 SyntaxError: f-string expression part cannot include a backslash
 ```
@@ -1177,6 +1210,7 @@ python3 -c "import ast; ast.parse(open('server/utils/reporter.py').read()); prin
 ```
 
 Si falla, descargar la versión corregida del repositorio y reiniciar la API:
+
 ```bash
 git checkout server/utils/reporter.py
 docker compose restart api
@@ -1196,62 +1230,62 @@ docker compose restart api
 
 ### Variables del backend
 
-| Variable | Valor por defecto | Descripción |
-|---|---|---|
-| `FLASK_ENV` | `development` | `development` o `production`. En `development` acepta SECRET_KEY débil |
-| `FLASK_DEBUG` | `0` | `1` activa recarga automática. Nunca usar `1` en producción |
-| `PORT` | `5000` | Puerto de Flask |
-| `SECRET_KEY` | *(requerido)* | Clave secreta Flask. Generar con `openssl rand -hex 32` |
-| `REDIS_URL` | `redis://:changeme@redis:6379/0` | URL completa de Redis con contraseña |
-| `REDIS_PASSWORD` | `changeme-redis-password` | Contraseña de Redis (debe coincidir con REDIS_URL) |
-| `ZAP_API_URL` | `http://zap:8080` | URL interna de ZAP |
-| `ZAP_API_KEY` | `securescan-dev-key-2024` | Clave de autenticación de ZAP |
-| `SQLMAP_API_URL` | `http://sqlmapapi:8775` | URL interna de SQLMap API |
-| `SQLMAP_API_PASSWORD` | `sqlmapsecret` | Contraseña de SQLMap API |
-| `MSF_HOST` | `msfrpcd` | Hostname del daemon Metasploit |
-| `MSF_PORT` | `55553` | Puerto RPC de Metasploit |
-| `MSF_PASSWORD` | `msf` | Contraseña RPC de Metasploit |
-| `API_TOKEN` | `""` (vacío) | Token de autenticación. Vacío = sin autenticación |
-| `ALLOWED_ORIGINS` | `http://localhost:3000,...` | Orígenes CORS permitidos |
-| `ALLOWED_LAB_TARGETS` | `juice-shop:3000,dvwa:80,webgoat:8080` | Targets del lab (siempre permitidos) |
-| `RESTRICT_TO_LAB_TARGETS` | `false` | Si `true`, bloquea cualquier target que no sea del lab |
-| `GUNICORN_TIMEOUT` | `3600` | Segundos máximos por escaneo. Debe ser mayor al timeout más largo |
-| `LOG_LEVEL` | `INFO` | Nivel de logging: `DEBUG`, `INFO`, `WARNING`, `ERROR` |
-| `TZ` | `America/Bogota` | Zona horaria |
+| Variable                  | Valor por defecto                      | Descripción                                                            |
+| ------------------------- | -------------------------------------- | ---------------------------------------------------------------------- |
+| `FLASK_ENV`               | `development`                          | `development` o `production`. En `development` acepta SECRET_KEY débil |
+| `FLASK_DEBUG`             | `0`                                    | `1` activa recarga automática. Nunca usar `1` en producción            |
+| `PORT`                    | `5000`                                 | Puerto de Flask                                                        |
+| `SECRET_KEY`              | _(requerido)_                          | Clave secreta Flask. Generar con `openssl rand -hex 32`                |
+| `REDIS_URL`               | `redis://:changeme@redis:6379/0`       | URL completa de Redis con contraseña                                   |
+| `REDIS_PASSWORD`          | `changeme-redis-password`              | Contraseña de Redis (debe coincidir con REDIS_URL)                     |
+| `ZAP_API_URL`             | `http://zap:8080`                      | URL interna de ZAP                                                     |
+| `ZAP_API_KEY`             | `pentawark-dev-key-2024`               | Clave de autenticación de ZAP                                          |
+| `SQLMAP_API_URL`          | `http://sqlmapapi:8775`                | URL interna de SQLMap API                                              |
+| `SQLMAP_API_PASSWORD`     | `sqlmapsecret`                         | Contraseña de SQLMap API                                               |
+| `MSF_HOST`                | `msfrpcd`                              | Hostname del daemon Metasploit                                         |
+| `MSF_PORT`                | `55553`                                | Puerto RPC de Metasploit                                               |
+| `MSF_PASSWORD`            | `msf`                                  | Contraseña RPC de Metasploit                                           |
+| `API_TOKEN`               | `""` (vacío)                           | Token de autenticación. Vacío = sin autenticación                      |
+| `ALLOWED_ORIGINS`         | `http://localhost:3000,...`            | Orígenes CORS permitidos                                               |
+| `ALLOWED_LAB_TARGETS`     | `juice-shop:3000,dvwa:80,webgoat:8080` | Targets del lab (siempre permitidos)                                   |
+| `RESTRICT_TO_LAB_TARGETS` | `false`                                | Si `true`, bloquea cualquier target que no sea del lab                 |
+| `GUNICORN_TIMEOUT`        | `3600`                                 | Segundos máximos por escaneo. Debe ser mayor al timeout más largo      |
+| `LOG_LEVEL`               | `INFO`                                 | Nivel de logging: `DEBUG`, `INFO`, `WARNING`, `ERROR`                  |
+| `TZ`                      | `America/Bogota`                       | Zona horaria                                                           |
 
 ### Timeouts por herramienta (en segundos)
 
-| Variable | Valor | Herramienta |
-|---|---|---|
-| `SCAN_TIMEOUT_WAPPALYZER` | 60 | Detector de tecnologías |
-| `SCAN_TIMEOUT_NMAP` | 300 | Escáner de puertos (5 min) |
-| `SCAN_TIMEOUT_PATATOR` | 180 | Brute force (3 min) |
-| `SCAN_TIMEOUT_METASPLOIT` | 900 | Módulos Metasploit (15 min) |
-| `SCAN_TIMEOUT_FFUF` | 300 | Fuzzing de endpoints (5 min) |
-| `SCAN_TIMEOUT_GOBUSTER` | 300 | Enumeración de directorios (5 min) |
-| `SCAN_TIMEOUT_ZAP` | 1200 | DAST ZAP (20 min) |
-| `SCAN_TIMEOUT_NUCLEI` | 1200 | Templates de vulnerabilidades (20 min) |
-| `SCAN_TIMEOUT_INJECTION` | 600 | InjectionScanner (10 min) |
-| `SCAN_TIMEOUT_SEARCHSPLOIT` | 120 | Búsqueda de exploits (2 min) |
-| `SCAN_TIMEOUT_SQLMAP` | 600 | Detección SQLi (10 min) |
-| `GUNICORN_TIMEOUT` | 3600 | Timeout total de la petición HTTP |
+| Variable                    | Valor | Herramienta                            |
+| --------------------------- | ----- | -------------------------------------- |
+| `SCAN_TIMEOUT_WAPPALYZER`   | 60    | Detector de tecnologías                |
+| `SCAN_TIMEOUT_NMAP`         | 300   | Escáner de puertos (5 min)             |
+| `SCAN_TIMEOUT_PATATOR`      | 180   | Brute force (3 min)                    |
+| `SCAN_TIMEOUT_METASPLOIT`   | 900   | Módulos Metasploit (15 min)            |
+| `SCAN_TIMEOUT_FFUF`         | 300   | Fuzzing de endpoints (5 min)           |
+| `SCAN_TIMEOUT_GOBUSTER`     | 300   | Enumeración de directorios (5 min)     |
+| `SCAN_TIMEOUT_ZAP`          | 1200  | DAST ZAP (20 min)                      |
+| `SCAN_TIMEOUT_NUCLEI`       | 1200  | Templates de vulnerabilidades (20 min) |
+| `SCAN_TIMEOUT_INJECTION`    | 600   | InjectionScanner (10 min)              |
+| `SCAN_TIMEOUT_SEARCHSPLOIT` | 120   | Búsqueda de exploits (2 min)           |
+| `SCAN_TIMEOUT_SQLMAP`       | 600   | Detección SQLi (10 min)                |
+| `GUNICORN_TIMEOUT`          | 3600  | Timeout total de la petición HTTP      |
 
 ### Variables del frontend
 
-| Variable | Valor por defecto | Descripción |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:5000` | URL de la API para el navegador |
-| `NEXT_PUBLIC_API_TOKEN` | `""` (vacío) | Token de autenticación para el navegador |
-| `BACKEND_URL` | `http://api:5000` | URL interna Docker para SSR y rewrites |
+| Variable                | Valor por defecto       | Descripción                              |
+| ----------------------- | ----------------------- | ---------------------------------------- |
+| `NEXT_PUBLIC_API_URL`   | `http://localhost:5000` | URL de la API para el navegador          |
+| `NEXT_PUBLIC_API_TOKEN` | `""` (vacío)            | Token de autenticación para el navegador |
+| `BACKEND_URL`           | `http://api:5000`       | URL interna Docker para SSR y rewrites   |
 
 ### Variables de MariaDB (DVWA)
 
-| Variable | Valor por defecto | Descripción |
-|---|---|---|
-| `MYSQL_ROOT_PASSWORD` | `rootpassword` | Contraseña root de MariaDB |
-| `MYSQL_DATABASE` | `dvwa` | Nombre de la base de datos |
-| `MYSQL_USER` | `dvwa` | Usuario de la base de datos |
-| `MYSQL_PASSWORD` | `p@ssw0rd` | Contraseña del usuario |
+| Variable              | Valor por defecto | Descripción                 |
+| --------------------- | ----------------- | --------------------------- |
+| `MYSQL_ROOT_PASSWORD` | `rootpassword`    | Contraseña root de MariaDB  |
+| `MYSQL_DATABASE`      | `dvwa`            | Nombre de la base de datos  |
+| `MYSQL_USER`          | `dvwa`            | Usuario de la base de datos |
+| `MYSQL_PASSWORD`      | `p@ssw0rd`        | Contraseña del usuario      |
 
 ---
 
@@ -1259,10 +1293,10 @@ docker compose restart api
 
 ### Las dos redes del sistema
 
-| Red | Subred | ¿Qué contiene? |
-|---|---|---|
-| `securescan-net` | `172.20.0.0/16` | Frontend, API, Redis, ZAP, SQLMap, Metasploit |
-| `lab-net` | `172.21.0.0/16` | DVWA, dvwa-db, Juice Shop, WebGoat |
+| Red             | Subred          | ¿Qué contiene?                                |
+| --------------- | --------------- | --------------------------------------------- |
+| `pentawark-net` | `172.20.0.0/16` | Frontend, API, Redis, ZAP, SQLMap, Metasploit |
+| `lab-net`       | `172.21.0.0/16` | DVWA, dvwa-db, Juice Shop, WebGoat            |
 
 La API y ZAP están en **ambas redes** para poder escanear los laboratorios.
 
@@ -1271,12 +1305,12 @@ La API y ZAP están en **ambas redes** para poder escanear los laboratorios.
 ```
 HOST (tu computadora)
      │
-     ├─ :3000 ─→ securescan-frontend ──┐
-     ├─ :5000 ─→ securescan-api        │  securescan-net (172.20.x.x)
-     ├─ :8080 ─→ securescan-zap ───────┤
-     ├─ :6379 ─→ securescan-redis      │  (solo 127.0.0.1)
-     ├─ :8775 ─→ securescan-sqlmapapi  │  (solo 127.0.0.1)
-     └─ :55553─→ securescan-msfrpcd ───┘
+     ├─ :3000 ─→ pentawark-frontend ──┐
+     ├─ :5000 ─→ pentawark-api        │  pentawark-net (172.20.x.x)
+     ├─ :8080 ─→ pentawark-zap ───────┤
+     ├─ :6379 ─→ pentawark-redis      │  (solo 127.0.0.1)
+     ├─ :8775 ─→ pentawark-sqlmapapi  │  (solo 127.0.0.1)
+     └─ :55553─→ pentawark-msfrpcd ───┘
                          │
                          │  (API, ZAP, SQLMap, MSF están en ambas redes)
                          ▼
@@ -1304,6 +1338,7 @@ RESTRICT_TO_LAB_TARGETS=true
 ```
 
 Reiniciar la API:
+
 ```bash
 docker compose restart api
 ```
@@ -1329,20 +1364,21 @@ docker compose restart api frontend
 ### Redis y SQLMap solo en localhost
 
 Por diseño, Redis y SQLMap API están mapeados a `127.0.0.1` (no a `0.0.0.0`):
+
 ```yaml
 redis:
   ports:
-    - "127.0.0.1:6379:6379"    # Solo accesible desde el mismo host
+    - "127.0.0.1:6379:6379" # Solo accesible desde el mismo host
 
 sqlmapapi:
   ports:
-    - "127.0.0.1:8775:8775"    # Solo accesible desde el mismo host
+    - "127.0.0.1:8775:8775" # Solo accesible desde el mismo host
 ```
 
 Esto garantiza que otras máquinas en la misma red local no pueden acceder directamente a Redis ni a la SQLMap API.
 
 ---
 
-*Guía actualizada a partir del código fuente real de PentaWark v5.0.*
-*Archivos verificados: `start.sh` · `docker-compose.yml` · `server/Dockerfile` · `Dockerfile.frontend` · `.env.example`*
-*PentaWark — Cybersecurity · Ethical Hacking · Digital Intelligence*
+_Guía actualizada a partir del código fuente real de PentaWark ._
+_Archivos verificados: `start.sh` · `docker-compose.yml` · `server/Dockerfile` · `Dockerfile.frontend` · `.env.example`_
+_PentaWark — Cybersecurity · Ethical Hacking · Digital Intelligence_

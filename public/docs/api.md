@@ -1,4 +1,4 @@
-# PentaWark v3.0 - API Reference
+# PentaWark - API Reference
 
 ## Base URL
 
@@ -16,16 +16,17 @@ All routes are also proxied through the Next.js frontend at `/api/*`.
 Initiates a new security scan. Returns a `jobId` for polling.
 
 ### Request Body
+
 ```json
 {
   "target": "http://juice-shop:3000",
   "options": {
     "tools": {
-      "whatweb":    true,
-      "nmap":       true,
-      "gobuster":   true,
-      "zap":        true,
-      "exploitdb":  true,
+      "whatweb": true,
+      "nmap": true,
+      "gobuster": true,
+      "zap": true,
+      "exploitdb": true,
       "metasploit": false
     },
     "parallel": true
@@ -34,13 +35,19 @@ Initiates a new security scan. Returns a `jobId` for polling.
 ```
 
 ### Response `200`
+
 ```json
 { "jobId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301", "status": "running" }
 ```
 
 ### Error `403` — Target not allowed
+
 ```json
-{ "error": "Target not allowed", "reason": "...", "allowed_targets": ["juice-shop:3000"] }
+{
+  "error": "Target not allowed",
+  "reason": "...",
+  "allowed_targets": ["juice-shop:3000"]
+}
 ```
 
 ---
@@ -50,6 +57,7 @@ Initiates a new security scan. Returns a `jobId` for polling.
 Returns the current state of a running or completed scan.
 
 ### Response
+
 ```json
 {
   "id": "3f2504e0-...",
@@ -99,6 +107,7 @@ Returns a binary file attachment.
 Returns the last 100 scans sorted by date descending.
 
 ### Response
+
 ```json
 { "scans": [...], "total": 12 }
 ```
@@ -110,6 +119,7 @@ Returns the last 100 scans sorted by date descending.
 Removes a scan from storage.
 
 ### Response
+
 ```json
 { "message": "Scan deleted successfully" }
 ```
@@ -136,9 +146,21 @@ Removes a scan from storage.
 {
   "version": "3.0.0",
   "allowed_targets": ["juice-shop:3000", "dvwa:80", "webgoat:8080"],
-  "available_tools": ["whatweb", "nmap", "gobuster", "zap", "exploitdb", "metasploit"],
+  "available_tools": [
+    "whatweb",
+    "nmap",
+    "gobuster",
+    "zap",
+    "exploitdb",
+    "metasploit"
+  ],
   "report_formats": ["html", "json", "pdf"],
-  "metasploit": { "enabled": true, "mode": "simulation", "host": "127.0.0.1", "port": 55553 }
+  "metasploit": {
+    "enabled": true,
+    "mode": "simulation",
+    "host": "127.0.0.1",
+    "port": 55553
+  }
 }
 ```
 
@@ -150,9 +172,9 @@ Removes a scan from storage.
 { "error": "Description of the error", "reason": "Optional detail" }
 ```
 
-| HTTP Status | Meaning                        |
-|-------------|--------------------------------|
-| 400         | Missing or invalid input       |
-| 403         | Target not in allowed list     |
-| 404         | Scan ID not found              |
-| 500         | Internal server error          |
+| HTTP Status | Meaning                    |
+| ----------- | -------------------------- |
+| 400         | Missing or invalid input   |
+| 403         | Target not in allowed list |
+| 404         | Scan ID not found          |
+| 500         | Internal server error      |

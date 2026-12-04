@@ -1,4 +1,4 @@
-# PentaWark v3.0 - Deployment Guide
+# PentaWark - Deployment Guide
 
 ## Prerequisites
 
@@ -10,12 +10,14 @@
 ## Quick Start with Docker
 
 ### 1. Clone Repository
+
 ```bash
-git clone https://github.com/Marlonmorenolopez/SecureScan.git
-cd SecureScan
+git clone https://github.com/Marlonmorenolopez/pentawark.git
+cd pentawark
 ```
 
 ### 2. Environment Setup
+
 ```bash
 # Copy environment template
 cp .env.example .env
@@ -25,11 +27,13 @@ nano .env
 ```
 
 ### 3. Start Services
+
 ```bash
 docker-compose up -d
 ```
 
 ### 4. Access Application
+
 - Frontend: http://localhost:3000
 - Backend API: http://localhost:5000
 - API Docs: http://localhost:5000/docs
@@ -37,12 +41,14 @@ docker-compose up -d
 ## Environment Variables
 
 ### Frontend (.env.local)
+
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:5000
 NEXT_PUBLIC_APP_NAME=PentaWark
 ```
 
 ### Backend (.env)
+
 ```bash
 # Server
 FLASK_ENV=production
@@ -88,7 +94,7 @@ vercel --prod
 docker swarm init
 
 # Deploy stack
-docker stack deploy -c docker-compose.prod.yml securescan
+docker stack deploy -c docker-compose.prod.yml pentawark
 ```
 
 ### Kubernetes
@@ -98,48 +104,50 @@ docker stack deploy -c docker-compose.prod.yml securescan
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: securescan-backend
+  name: pentawark-backend
 spec:
   replicas: 3
   selector:
     matchLabels:
-      app: securescan-backend
+      app: pentawark-backend
   template:
     metadata:
       labels:
-        app: securescan-backend
+        app: pentawark-backend
     spec:
       containers:
-      - name: backend
-        image: securescan/backend:latest
-        ports:
-        - containerPort: 5000
-        env:
-        - name: SECRET_KEY
-          valueFrom:
-            secretKeyRef:
-              name: securescan-secrets
-              key: secret-key
+        - name: backend
+          image: pentawark/backend:latest
+          ports:
+            - containerPort: 5000
+          env:
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: pentawark-secrets
+                  key: secret-key
 ```
 
 ## Scaling Considerations
 
 ### Horizontal Scaling
+
 - Frontend: Stateless, scale freely
 - Backend: Use Redis for session/state sharing
 - Scans: Queue-based processing recommended
 
 ### Resource Requirements
 
-| Service | CPU | Memory | Storage |
-|---------|-----|--------|---------|
-| Frontend | 0.5 | 512MB | 1GB |
-| Backend | 2 | 2GB | 5GB |
-| ZAP | 2 | 4GB | 10GB |
+| Service  | CPU | Memory | Storage |
+| -------- | --- | ------ | ------- |
+| Frontend | 0.5 | 512MB  | 1GB     |
+| Backend  | 2   | 2GB    | 5GB     |
+| ZAP      | 2   | 4GB    | 10GB    |
 
 ## Monitoring
 
 ### Health Checks
+
 ```bash
 # Frontend
 curl http://localhost:3000/api/health
@@ -149,6 +157,7 @@ curl http://localhost:5000/health
 ```
 
 ### Logs
+
 ```bash
 # All services
 docker-compose logs -f
@@ -162,6 +171,7 @@ docker-compose logs -f backend
 ### Common Issues
 
 **Port conflicts**
+
 ```bash
 # Check ports
 lsof -i :3000
@@ -169,6 +179,7 @@ lsof -i :5000
 ```
 
 **Container not starting**
+
 ```bash
 # Check logs
 docker-compose logs backend
@@ -178,6 +189,7 @@ docker-compose build --no-cache
 ```
 
 **Tool not found**
+
 ```bash
 # Enter container
 docker-compose exec backend bash

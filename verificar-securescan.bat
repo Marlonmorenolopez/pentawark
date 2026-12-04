@@ -23,7 +23,7 @@ if errorlevel 1 (
     echo.
     echo [ERROR] No se pudo ejecutar "docker compose ps".
     echo         Verifica que Docker Desktop este corriendo y que estas
-    echo         parado dentro de la carpeta del proyecto ^(securescan-pro-main^).
+    echo         parado dentro de la carpeta del proyecto ^(pentawark-pro-main^).
     goto :end
 )
 echo.
@@ -51,7 +51,7 @@ echo.
 
 echo [4/5] Redis ^(PING^)
 echo ------------------------------------------------------------
-docker exec securescan-redis redis-cli -a "%REDIS_PASSWORD%" ping 2>nul
+docker exec pentawark-redis redis-cli -a "%REDIS_PASSWORD%" ping 2>nul
 if errorlevel 1 (
     echo [FALLO] Redis no respondio. Revisa: docker compose logs redis
 ) else (

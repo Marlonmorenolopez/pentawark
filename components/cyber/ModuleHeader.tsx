@@ -1,5 +1,5 @@
 'use client'
-// components/cyber/ModuleHeader.tsx — PentaWark v5.0
+// components/cyber/ModuleHeader.tsx — PentaWark 
 //
 // Cabecera común de los módulos de SECURITY, que son experiencias
 // independientes (Pentesting → /scanner, Huella Digital → /footprint).

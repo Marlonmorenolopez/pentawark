@@ -1,4 +1,4 @@
-// lib/nav-config.tsx — PentaWark v5.0
+// lib/nav-config.tsx — PentaWark 
 //
 // Catálogo ÚNICO de navegación y herramientas, consumido por:
 //   - components/cyber/Sidebar.tsx        (navegación lateral agrupada)

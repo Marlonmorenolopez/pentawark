@@ -1,5 +1,5 @@
 'use client'
-// app/footprint/page.tsx — PentaWark v5.0 · Huella Digital
+// app/footprint/page.tsx — PentaWark  · Huella Digital
 //
 // Experiencia INDEPENDIENTE de Huella Digital / superficie externa /
 // Threat Intelligence. Usa su propio FootprintProvider (lib/footprint-context)

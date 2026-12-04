@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
-  title: SecureScan Pro API
+  title: pentawark Pro API
   version: "5.1.0"
   description: >
-    API real de SecureScan Pro. Documenta únicamente los endpoints que
+    API real de pentawark Pro. Documenta únicamente los endpoints que
     existen hoy en server/app.py -- no incluye funcionalidades planeadas
     que aún no tengan una ruta implementada.
 servers:

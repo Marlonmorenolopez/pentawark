@@ -1,5 +1,5 @@
 'use client'
-// components/results/intel/ShodanPanel.tsx — PentaWark v5.1
+// components/results/intel/ShodanPanel.tsx — PentaWark 
 // Panel de exposición externa vía Shodan InternetDB. Mismo patrón que
 // VirusTotalPanel / AbuseIPDBPanel.
 

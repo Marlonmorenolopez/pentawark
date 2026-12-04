@@ -1,17 +1,19 @@
 # PRESENTACIÓN DEL PROYECTO DE GRADO
-## PentaWark v5.0 — Plataforma Automatizada de Análisis de Seguridad Web
+
+## PentaWark — Plataforma Automatizada de Análisis de Seguridad Web
 
 **Aprendiz:** _(completar nombre)_
-**Programa:** Técnico en Seguridad de Aplicaciones Web
+**Programa:** _(completar)_
 **Centro de Formación:** _(completar)_
 **Ficha de Caracterización:** _(completar)_
 **Instructor:** _(completar)_
-**Fecha de Presentación:** Julio 2026
+**Fecha de Presentación:** _(completar)_
 
 ---
 
 > 📋 **Instrucciones para el expositor:**
 > Cada diapositiva incluye:
+>
 > - **Contenido de pantalla** → lo que verá el evaluador en la presentación
 > - **🎤 Notas del orador** → lo que tú debes decir, en lenguaje natural y conversacional
 >
@@ -26,7 +28,7 @@
 ```
 ╔═══════════════════════════════════════════════════════╗
 ║                                                       ║
-║           🛡️  PentaWark v5.0                    ║
+║           🛡️  PentaWark                     ║
 ║                                                       ║
 ║   Plataforma Automatizada de Análisis de             ║
 ║         Seguridad Web                                 ║
@@ -34,7 +36,6 @@
 ║  ─────────────────────────────────────────────────   ║
 ║                                                       ║
 ║  Proyecto de Grado                                    ║
-║  Técnico en Seguridad de Aplicaciones Web            ║
 ║  PentaWark — Cybersecurity & Ethical Hacking          ║
 ║                                                       ║
 ╚═══════════════════════════════════════════════════════╝
@@ -56,15 +57,15 @@
 
 **¿Cuánto tarda analizar la seguridad de una aplicación web manualmente?**
 
-| Herramienta | Configurar | Ejecutar | Analizar resultados |
-|---|---|---|---|
-| Nmap | 5 min | 5 min | 10 min |
-| OWASP ZAP | 15 min | 20 min | 30 min |
-| Nuclei | 10 min | 15 min | 20 min |
-| SQLMap | 10 min | 15 min | 15 min |
-| Gobuster | 5 min | 10 min | 10 min |
-| … (6 más) | … | … | … |
-| **TOTAL** | **~1 hora** | **~2 horas** | **~3 horas** |
+| Herramienta | Configurar  | Ejecutar     | Analizar resultados |
+| ----------- | ----------- | ------------ | ------------------- |
+| Nmap        | 5 min       | 5 min        | 10 min              |
+| OWASP ZAP   | 15 min      | 20 min       | 30 min              |
+| Nuclei      | 10 min      | 15 min       | 20 min              |
+| SQLMap      | 10 min      | 15 min       | 15 min              |
+| Gobuster    | 5 min       | 10 min       | 10 min              |
+| … (6 más)   | …           | …            | …                   |
+| **TOTAL**   | **~1 hora** | **~2 horas** | **~3 horas**        |
 
 > ❌ **6 horas de trabajo manual, resultados dispersos, sin visión unificada**
 
@@ -97,6 +98,7 @@ Semana 9:  Metasploit    ──→ "Aprendo exploits"
 ```
 
 **Pero en el mundo real:**
+
 ```
 Un pentest profesional usa TODAS a la vez,
 en orden específico,
@@ -242,18 +244,18 @@ Paso 11 📊 Scoring       ← Puntuación final (0-100)
 
 **El módulo más extenso del proyecto: 1.720 líneas de Python, 0 dependencias externas**
 
-| # | Técnica de inyección | Subtipos |
-|---|---|---|
-| 1 | SQL Injection | Error-based, UNION, Boolean-Blind, Time-Blind, Auth-Bypass |
-| 2 | NoSQL Injection | MongoDB `$gt`, `$ne`, regex bypass |
-| 3 | XPath Injection | Auth bypass, error-based |
-| 4 | XXE (XML) | File read, OOB, Blind XXE |
-| 5 | XSS | Reflected, Stored, DOM-based |
-| 6 | Command Injection | `;`, `\|`, `` ` ``, `&&` |
-| 7 | Path Traversal | LFI, `../../../etc/passwd` |
-| 8 | SSRF | Hosts internos, bypass CORS |
-| 9 | SSTI | Jinja2 `{{7*7}}`, Twig, Freemarker |
-| 10 | LDAP Injection | Filter bypass |
+| #   | Técnica de inyección | Subtipos                                                   |
+| --- | -------------------- | ---------------------------------------------------------- |
+| 1   | SQL Injection        | Error-based, UNION, Boolean-Blind, Time-Blind, Auth-Bypass |
+| 2   | NoSQL Injection      | MongoDB `$gt`, `$ne`, regex bypass                         |
+| 3   | XPath Injection      | Auth bypass, error-based                                   |
+| 4   | XXE (XML)            | File read, OOB, Blind XXE                                  |
+| 5   | XSS                  | Reflected, Stored, DOM-based                               |
+| 6   | Command Injection    | `;`, `\|`, `` ` ``, `&&`                                   |
+| 7   | Path Traversal       | LFI, `../../../etc/passwd`                                 |
+| 8   | SSRF                 | Hosts internos, bypass CORS                                |
+| 9   | SSTI                 | Jinja2 `{{7*7}}`, Twig, Freemarker                         |
+| 10  | LDAP Injection       | Filter bypass                                              |
 
 > **27 subtipos de detección — 100% código original**
 
@@ -277,13 +279,14 @@ Paso 11 📊 Scoring       ← Puntuación final (0-100)
 
 **3 aplicaciones vulnerables incluidas — sin necesidad de internet — 100% legales**
 
-| Lab | URL | Stack | Vulnerabilidades |
-|---|---|---|---|
-| 🍊 **Juice Shop** | :3001 | Node.js / Angular | OWASP Top 10 2021 completo |
-| 💀 **DVWA** | :3002 | PHP / MariaDB | SQLi, XSS, Brute Force, Upload |
-| 🐐 **WebGoat** | :3003 | Java Spring Boot | Lecciones interactivas OWASP |
+| Lab               | URL   | Stack             | Vulnerabilidades               |
+| ----------------- | ----- | ----------------- | ------------------------------ |
+| 🍊 **Juice Shop** | :3001 | Node.js / Angular | OWASP Top 10 2021 completo     |
+| 💀 **DVWA**       | :3002 | PHP / MariaDB     | SQLi, XSS, Brute Force, Upload |
+| 🐐 **WebGoat**    | :3003 | Java Spring Boot  | Lecciones interactivas OWASP   |
 
 **Completamente aislados en red Docker `lab-net` (172.21.0.0/16)**
+
 - ❌ Sin acceso a internet
 - ❌ Sin comunicación con la infraestructura principal
 - ✅ Diseñados específicamente para ser atacados
@@ -362,12 +365,12 @@ Penalizaciones adicionales:
   Credenciales débiles encontradas  → -10 pts extra
 ```
 
-| Puntuación | Calificación | Riesgo |
-|---|---|---|
-| 90 - 100 | A / A+ | BAJO |
-| 70 - 89 | B / B+ | MEDIO |
-| 50 - 69 | C / D | ALTO |
-| 0 - 49 | F | CRÍTICO |
+| Puntuación | Calificación | Riesgo  |
+| ---------- | ------------ | ------- |
+| 90 - 100   | A / A+       | BAJO    |
+| 70 - 89    | B / B+       | MEDIO   |
+| 50 - 69    | C / D        | ALTO    |
+| 0 - 49     | F            | CRÍTICO |
 
 > **+ Recomendaciones priorizadas automáticas**
 
@@ -391,18 +394,18 @@ Penalizaciones adicionales:
 
 **Lo que se construyó — en números**
 
-| Categoría | Cantidad |
-|---|---|
-| 📝 Líneas de código Python (backend) | **11.290** |
-| 📝 Líneas de código TypeScript (frontend) | **~12.612** |
-| 📝 **Total de líneas de código** | **~23.902** |
-| 🔧 Herramientas de seguridad integradas | **11** |
-| 🐳 Servicios Docker | **10** |
-| 🧪 Laboratorios vulnerables incluidos | **3** |
-| 💉 Técnicas de inyección (módulo propio) | **10 (27 subtipos)** |
-| 📄 Formatos de reporte | **4 (HTML, PDF, JSON, CSV)** |
-| 🐛 Bugs documentados y resueltos | **35+** |
-| 📚 Documentos técnicos producidos | **5** |
+| Categoría                                 | Cantidad                     |
+| ----------------------------------------- | ---------------------------- |
+| 📝 Líneas de código Python (backend)      | **11.290**                   |
+| 📝 Líneas de código TypeScript (frontend) | **~12.612**                  |
+| 📝 **Total de líneas de código**          | **~23.902**                  |
+| 🔧 Herramientas de seguridad integradas   | **11**                       |
+| 🐳 Servicios Docker                       | **10**                       |
+| 🧪 Laboratorios vulnerables incluidos     | **3**                        |
+| 💉 Técnicas de inyección (módulo propio)  | **10 (27 subtipos)**         |
+| 📄 Formatos de reporte                    | **4 (HTML, PDF, JSON, CSV)** |
+| 🐛 Bugs documentados y resueltos          | **35+**                      |
+| 📚 Documentos técnicos producidos         | **5**                        |
 
 ---
 
@@ -444,21 +447,21 @@ Penalizaciones adicionales:
 ```
 
 > ⏱️ **Duración estimada del escaneo completo: 25–35 minutos**
-> *(Para la demo en vivo se puede usar un escaneo previo guardado)*
+> _(Para la demo en vivo se puede usar un escaneo previo guardado)_
 
 ---
 
 ### 🎤 Notas del orador
 
-> Ahora voy a hacer una demostración en vivo del sistema. *(abrir el navegador en http://localhost:3000)*
+> Ahora voy a hacer una demostración en vivo del sistema. _(abrir el navegador en http://localhost:3000)_
 >
 > Lo que van a ver es la interfaz principal. Aquí selecciono DVWA como objetivo, activo todas las herramientas del pipeline, y le doy a "Iniciar Escaneo".
 >
-> *(iniciar el escaneo)*
+> _(iniciar el escaneo)_
 >
 > Pueden ver cómo va avanzando en tiempo real: cada paso se va marcando con su estado. El Paso 1 ya detectó que DVWA usa PHP y Apache. El Paso 3 encontró las credenciales admin/password. Eso es exactamente lo que se esperaría de una aplicación deliberadamente vulnerable.
 >
-> *(si el tiempo no permite esperar el escaneo completo, mostrar resultados guardados)*
+> _(si el tiempo no permite esperar el escaneo completo, mostrar resultados guardados)_
 >
 > Aquí tienen el resultado de un escaneo anterior completo. Obtuvimos una puntuación de 45/100, grado D. El dashboard muestra las vulnerabilidades por severidad, las tecnologías detectadas, los directorios encontrados, y las recomendaciones priorizadas. Y con este botón descargo el reporte en HTML o PDF.
 
@@ -470,17 +473,17 @@ Penalizaciones adicionales:
 
 **Escaneo completo sobre DVWA — Resultados reales**
 
-| Herramienta | Hallazgos |
-|---|---|
-| Wappalyzer | PHP 8.x, Apache 2.4, MariaDB 10.11, jQuery |
-| Nmap | Puerto 80 (Apache httpd) |
-| Patator | ✅ `admin` / `password` encontrado |
-| Metasploit | HTTP version, robots.txt, métodos HTTP |
-| ffuf + Gobuster | 50+ endpoints, `/vulnerabilities/`, `/dvwa/` |
-| OWASP ZAP | 15–25 alertas: SQLi, XSS, CSRF, headers |
-| Nuclei | 5–10: PHP version exposed, default-login |
+| Herramienta      | Hallazgos                                    |
+| ---------------- | -------------------------------------------- |
+| Wappalyzer       | PHP 8.x, Apache 2.4, MariaDB 10.11, jQuery   |
+| Nmap             | Puerto 80 (Apache httpd)                     |
+| Patator          | ✅ `admin` / `password` encontrado           |
+| Metasploit       | HTTP version, robots.txt, métodos HTTP       |
+| ffuf + Gobuster  | 50+ endpoints, `/vulnerabilities/`, `/dvwa/` |
+| OWASP ZAP        | 15–25 alertas: SQLi, XSS, CSRF, headers      |
+| Nuclei           | 5–10: PHP version exposed, default-login     |
 | InjectionScanner | SQLi en `/sqli/?id=`, XSS en `/xss_r/?name=` |
-| Searchsploit | 3–5 exploits para Apache y PHP detectados |
+| Searchsploit     | 3–5 exploits para Apache y PHP detectados    |
 
 **Puntuación final: ~45/100 · Grado D · Riesgo ALTO**
 
@@ -508,17 +511,18 @@ Penalizaciones adicionales:
 
 **Controles técnicos verificables:**
 
-| Control | Implementación |
-|---|---|
-| 🚫 Validación de targets | Bloquea IPs de loopback (`127.0.0.1`, `0.0.0.0`) |
-| 🔒 Modo laboratorio estricto | `RESTRICT_TO_LAB_TARGETS=true` → solo los 3 labs |
-| 🛡️ Metasploit solo auxiliar | Solo `auxiliary/scanner/` — sin exploits ni payloads |
-| 🔐 Autenticación API | Token requerido para iniciar cualquier escaneo |
-| 📊 Rate Limiting | Máximo 20 escaneos por hora por IP |
-| 🏠 Aislamiento de red | Labs en `lab-net` sin acceso a internet |
-| 👤 Usuarios no-root | Contenedores corren como `scanner` y `nextjs` |
+| Control                      | Implementación                                       |
+| ---------------------------- | ---------------------------------------------------- |
+| 🚫 Validación de targets     | Bloquea IPs de loopback (`127.0.0.1`, `0.0.0.0`)     |
+| 🔒 Modo laboratorio estricto | `RESTRICT_TO_LAB_TARGETS=true` → solo los 3 labs     |
+| 🛡️ Metasploit solo auxiliar  | Solo `auxiliary/scanner/` — sin exploits ni payloads |
+| 🔐 Autenticación API         | Token requerido para iniciar cualquier escaneo       |
+| 📊 Rate Limiting             | Máximo 20 escaneos por hora por IP                   |
+| 🏠 Aislamiento de red        | Labs en `lab-net` sin acceso a internet              |
+| 👤 Usuarios no-root          | Contenedores corren como `scanner` y `nextjs`        |
 
 **Marco legal: Ley 1273 de 2009 — Art. 269A**
+
 > Solo escanear sistemas con autorización expresa
 
 ---
@@ -541,17 +545,17 @@ Penalizaciones adicionales:
 
 **Mapa de competencias demostradas**
 
-| Competencia del programa | Evidencia en PentaWark |
-|---|---|
-| Identificar vulnerabilidades web | ZAP, Nuclei, InjectionScanner, SQLMap |
-| Aplicar herramientas profesionales | 11 herramientas reales en producción |
-| Realizar pentests controlados | Metasploit auxiliar + Patator + InjectionScanner |
-| Documentar hallazgos | 4 formatos de reporte: HTML, PDF, JSON, CSV |
-| Implementar seguridad | Headers HTTP, validación de tokens, CORS |
-| Aplicar metodologías OWASP/PTES | Pipeline alineado con OWASP Testing Guide v4.2 |
-| Desarrollar aplicaciones full-stack | Flask + Next.js + 11 módulos Python |
-| Trabajar con Docker | 10 servicios, 2 redes, 7 volúmenes |
-| Comunicar riesgos de seguridad | Scoring 0-100 + recomendaciones priorizadas |
+| Competencia del programa            | Evidencia en PentaWark                           |
+| ----------------------------------- | ------------------------------------------------ |
+| Identificar vulnerabilidades web    | ZAP, Nuclei, InjectionScanner, SQLMap            |
+| Aplicar herramientas profesionales  | 11 herramientas reales en producción             |
+| Realizar pentests controlados       | Metasploit auxiliar + Patator + InjectionScanner |
+| Documentar hallazgos                | 4 formatos de reporte: HTML, PDF, JSON, CSV      |
+| Implementar seguridad               | Headers HTTP, validación de tokens, CORS         |
+| Aplicar metodologías OWASP/PTES     | Pipeline alineado con OWASP Testing Guide v4.2   |
+| Desarrollar aplicaciones full-stack | Flask + Next.js + 11 módulos Python              |
+| Trabajar con Docker                 | 10 servicios, 2 redes, 7 volúmenes               |
+| Comunicar riesgos de seguridad      | Scoring 0-100 + recomendaciones priorizadas      |
 
 ---
 
@@ -571,13 +575,13 @@ Penalizaciones adicionales:
 
 **Los 5 problemas técnicos más importantes que resolví**
 
-| Problema | Causa | Solución |
-|---|---|---|
-| DVWA siempre en modo "impossible" | Faltaba el CSRF token de `security.php` | 4 peticiones secuenciales con extracción de token |
-| Escaneos que se cuelgan indefinidamente | `signal.SIGALRM` no funciona en threads | Timeout con `threading.Event` |
-| Pipeline se detiene si falla una herramienta | Sin manejo de errores por paso | Circuit Breaker + try/except por herramienta |
-| Reporte HTML ejecuta payloads XSS | Evidencias sin sanitizar en HTML | `html.escape()` en todo el contenido externo |
-| `SyntaxError` en Python 3.11 | `\` dentro de expresiones f-string | Variables intermedias para la cadena |
+| Problema                                     | Causa                                   | Solución                                          |
+| -------------------------------------------- | --------------------------------------- | ------------------------------------------------- |
+| DVWA siempre en modo "impossible"            | Faltaba el CSRF token de `security.php` | 4 peticiones secuenciales con extracción de token |
+| Escaneos que se cuelgan indefinidamente      | `signal.SIGALRM` no funciona en threads | Timeout con `threading.Event`                     |
+| Pipeline se detiene si falla una herramienta | Sin manejo de errores por paso          | Circuit Breaker + try/except por herramienta      |
+| Reporte HTML ejecuta payloads XSS            | Evidencias sin sanitizar en HTML        | `html.escape()` en todo el contenido externo      |
+| `SyntaxError` en Python 3.11                 | `\` dentro de expresiones f-string      | Variables intermedias para la cadena              |
 
 > **35+ bugs documentados y resueltos durante el desarrollo**
 
@@ -603,14 +607,14 @@ Penalizaciones adicionales:
 
 **Lo que sigue — v6.0 y más allá**
 
-| Mejora | Impacto esperado |
-|---|---|
-| 👥 Soporte multi-usuario con roles | Uso en clases con múltiples aprendices |
-| 🔍 Análisis estático (SAST) | Ciclo completo DAST + SAST |
-| 📋 Exportación a JIRA / GitHub Issues | Integración con flujos DevSecOps reales |
-| 📖 API pública documentada (Swagger) | Integración con otras herramientas |
-| 🎓 Modo "guía de aprendizaje" | Explicación de cada vulnerabilidad encontrada |
-| 🌐 Soporte para APIs GraphQL | Cubre tecnologías modernas |
+| Mejora                                | Impacto esperado                              |
+| ------------------------------------- | --------------------------------------------- |
+| 👥 Soporte multi-usuario con roles    | Uso en clases con múltiples aprendices        |
+| 🔍 Análisis estático (SAST)           | Ciclo completo DAST + SAST                    |
+| 📋 Exportación a JIRA / GitHub Issues | Integración con flujos DevSecOps reales       |
+| 📖 API pública documentada (Swagger)  | Integración con otras herramientas            |
+| 🎓 Modo "guía de aprendizaje"         | Explicación de cada vulnerabilidad encontrada |
+| 🌐 Soporte para APIs GraphQL          | Cubre tecnologías modernas                    |
 
 **El sistema ya es funcional y extensible — la arquitectura lo permite**
 
@@ -618,7 +622,7 @@ Penalizaciones adicionales:
 
 ### 🎤 Notas del orador
 
-> PentaWark v5.0 está completo y funcional, pero hay varias mejoras que me gustaría implementar en el futuro.
+> PentaWark está completo y funcional, pero hay varias mejoras que me gustaría implementar en el futuro.
 >
 > La más importante para el contexto educativo es el soporte multi-usuario: actualmente el sistema está diseñado para un solo operador a la vez. Si se quisiera usar en una clase con 20 aprendices simultáneamente, haría falta un sistema de autenticación con roles.
 >
@@ -637,14 +641,17 @@ Penalizaciones adicionales:
 **Tres conclusiones principales**
 
 **1. El pipeline resuelve el problema real**
+
 > 6 horas manuales → 30 minutos automatizados
 > Resultado equivalente, reproducible y documentado
 
 **2. El InjectionScanner es la aportación más original**
+
 > 1.720 líneas · 10 técnicas · 27 subtipos
 > 100% desarrollado para este proyecto
 
 **3. Los bugs resueltos son el aprendizaje real**
+
 > 35+ problemas concretos documentados y solucionados
 > Cada uno enseñó algo que no está en ningún manual
 
@@ -678,7 +685,7 @@ Penalizaciones adicionales:
 ║  Recursos del proyecto:                      ║
 ║                                              ║
 ║  📦 Repositorio:                             ║
-║     github.com/Marlonmorenolopez/SecureScan  ║
+║     github.com/Marlonmorenolopez/pentawark  ║
 ║                                              ║
 ║  📄 Documentación:                           ║
 ║     Carpeta /Documentacion/ en el ZIP        ║
@@ -710,45 +717,53 @@ Penalizaciones adicionales:
 ---
 
 **P: ¿Por qué Python para el backend y no Node.js o Java?**
+
 > Python es el lenguaje estándar en seguridad ofensiva y tiene las mejores librerías para integrar herramientas de seguridad: `pymetasploit3` para Metasploit, `python-Wappalyzer` para fingerprinting, `pdfkit` para reportes. Además, las herramientas Go como Nuclei y Gobuster se controlan vía subproceso, lo que funciona igual en cualquier lenguaje.
 
 ---
 
 **P: ¿Qué pasa si alguien usa PentaWark para atacar sistemas reales?**
+
 > El sistema implementa controles técnicos que dificultan ese uso: la API bloquea IPs de loopback, el modo restrictivo solo permite los tres laboratorios, y el rate limiting limita a 20 escaneos por hora. Cualquier uso fuera del laboratorio educativo requiere modificar deliberadamente el código, lo cual es responsabilidad legal exclusiva del operador bajo la Ley 1273 de 2009.
 
 ---
 
 **P: ¿Cómo se diferencia de simplemente instalar ZAP o Nuclei por separado?**
+
 > La diferencia es el pipeline: la integración donde los resultados de cada herramienta alimentan a las siguientes. Wappalyzer determina qué módulos de Nuclei usar. Las URLs de Gobuster se inyectan en ZAP antes del escaneo activo. La cookie de sesión de Patator se comparte con todas las herramientas. Eso no se obtiene instalando las herramientas por separado.
 
 ---
 
 **P: ¿Por qué Next.js 16 y no Angular o Vue?**
+
 > Next.js es el framework React más adoptado en la industria SaaS de seguridad. Plataformas como Snyk y Semgrep lo usan. El App Router de Next.js facilita el Server-Side Rendering y el polling en tiempo real que necesita el dashboard. Además, el ecosistema de componentes Shadcn/ui acelera significativamente el desarrollo de interfaces profesionales.
 
 ---
 
 **P: ¿Cuánto tiempo tomó desarrollar el proyecto?**
+
 > El desarrollo se extendió a lo largo del programa formativo. La fase de mayor intensidad fue la integración del pipeline completo y la resolución de los más de 35 bugs documentados. Cada corrección técnica quedó documentada en el historial de desarrollo.
 
 ---
 
 **P: ¿El sistema funciona sobre aplicaciones web reales de internet?**
+
 > Técnicamente puede hacerlo si se modifica la variable `RESTRICT_TO_LAB_TARGETS=false` y el target es alcanzable desde la red. Pero hacerlo sin autorización del propietario es un delito bajo la Ley 1273 de 2009, Art. 269A. El sistema fue diseñado y probado exclusivamente sobre los tres laboratorios incluidos.
 
 ---
 
 **P: ¿Metasploit no es una herramienta ilegal o peligrosa?**
+
 > Metasploit Framework es una herramienta de código abierto con licencia BSD, usada legítimamente por miles de profesionales de seguridad en todo el mundo cada día. En PentaWark solo se ejecutan módulos `auxiliary/scanner/`, que son de verificación y no comprometen ningún sistema. La diferencia entre una herramienta de diagnóstico y un arma es la autorización y la intención.
 
 ---
 
 **P: ¿Qué harías diferente si empezaras de nuevo?**
+
 > Implementaría el sistema de timeout con `threading.Event` desde el principio en lugar de intentar primero con `signal.SIGALRM`. También separaría los tipos TypeScript del `RiskLevel` en un archivo dedicado desde el inicio para evitar la propagación de cambios cuando se actualiza el sistema de puntuación. Y documentaría cada decisión de diseño desde el primer commit en lugar de al final.
 
 ---
 
-*Presentación desarrollada como parte del Proyecto de Grado.*
-*PentaWark — Cybersecurity · Ethical Hacking · Digital Intelligence*
-*PentaWark v5.0 — 23.902 líneas · 11 herramientas · 10 contenedores Docker*
+_Presentación desarrollada como parte del Proyecto de Grado._
+_PentaWark — Cybersecurity · Ethical Hacking · Digital Intelligence_
+_PentaWark — 23.902 líneas · 11 herramientas · 10 contenedores Docker_

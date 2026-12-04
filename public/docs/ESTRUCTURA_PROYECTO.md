@@ -1,9 +1,10 @@
 # ESTRUCTURA DEL PROYECTO
-## PentaWark v3.0 — Árbol de Archivos y Responsabilidades
 
-**Autor:** Tecnico en Seguridad de Aplicaciones Web  
-**Programa:** Técnico en Seguridad de Aplicaciones Web  
-**Fecha de actualización:** Junio 2026  
+## PentaWark — Árbol de Archivos y Responsabilidades
+
+**Autor:** T 
+**Programa:**  
+**Fecha de actualización:** 
 
 ---
 
@@ -50,7 +51,7 @@ Zona horaria:          America/Bogota (configurada en containers)
 ## 2. ÁRBOL COMPLETO DE ARCHIVOS
 
 ```
-SecureScan-main/
+pentawark-main/
 │
 ├── ── CONFIGURACIÓN GLOBAL ─────────────────────────────────────────
 │
@@ -236,24 +237,26 @@ Define las redes, volúmenes, dependencias, health checks y variables de entorno
 
 **Servicios definidos:**
 
-| Nombre | Container | Función |
-|---|---|---|
-| `frontend` | `securescan-frontend` | UI Next.js en puerto 3000 |
-| `api` | `securescan-api` | Backend Flask en puerto 5000 |
-| `redis` | `securescan-redis` | Cache y almacenamiento de estado en puerto 6379 |
-| `zap` | `securescan-zap` | OWASP ZAP DAST en puerto 8080 |
-| `sqlmapapi` | `securescan-sqlmapapi` | SQLMap REST API en puerto 8775 |
-| `msfrpcd` | `securescan-msfrpcd` | Metasploit RPC daemon en puerto 55553 |
-| `juice-shop` | `juice-shop` | OWASP Juice Shop en puerto 3001 |
-| `dvwa` | `dvwa` | DVWA (PHP) en puerto 3002 |
-| `dvwa-db` | `dvwa-db` | MariaDB 10.11 para DVWA (sin puerto expuesto) |
-| `webgoat` | `webgoat` | WebGoat (Java) en puerto 3003 |
+| Nombre       | Container             | Función                                         |
+| ------------ | --------------------- | ----------------------------------------------- |
+| `frontend`   | `pentawark-frontend`  | UI Next.js en puerto 3000                       |
+| `api`        | `pentawark-api`       | Backend Flask en puerto 5000                    |
+| `redis`      | `pentawark-redis`     | Cache y almacenamiento de estado en puerto 6379 |
+| `zap`        | `pentawark-zap`       | OWASP ZAP DAST en puerto 8080                   |
+| `sqlmapapi`  | `pentawark-sqlmapapi` | SQLMap REST API en puerto 8775                  |
+| `msfrpcd`    | `pentawark-msfrpcd`   | Metasploit RPC daemon en puerto 55553           |
+| `juice-shop` | `juice-shop`          | OWASP Juice Shop en puerto 3001                 |
+| `dvwa`       | `dvwa`                | DVWA (PHP) en puerto 3002                       |
+| `dvwa-db`    | `dvwa-db`             | MariaDB 10.11 para DVWA (sin puerto expuesto)   |
+| `webgoat`    | `webgoat`             | WebGoat (Java) en puerto 3003                   |
 
 **Redes definidas:**
-- `securescan-net` — subnet `172.20.0.0/16` — servicios principales
+
+- `pentawark-net` — subnet `172.20.0.0/16` — servicios principales
 - `lab-net` — subnet `172.21.0.0/16` — laboratorio aislado
 
 **Volúmenes persistentes:**
+
 - `redis-data` — datos Redis
 - `scan-reports` — reportes generados (montado en `/app/reports`)
 - `dvwa-db-data` — base de datos MariaDB de DVWA
@@ -263,6 +266,7 @@ Define las redes, volúmenes, dependencias, health checks y variables de entorno
 - `webgoat-data` — datos de WebGoat
 
 **Correcciones críticas aplicadas en el docker-compose.yml actual:**
+
 - La dependencia `api → msfrpcd` usa `service_started` (no `service_healthy`) porque Metasploit puede tardar más de 5 minutos en arrancar y no debe bloquear la API.
 - `sqlmapapi` reutiliza la imagen construida para `api` en lugar de hacer un build separado, ahorrando tiempo y espacio.
 - `ALLOWED_ORIGINS` incluye `http://frontend:3000` para que el container frontend pueda comunicarse con la API.
@@ -322,6 +326,7 @@ Pasos que ejecuta:
 10. Muestra resumen con todas las URLs y comandos útiles.
 
 **Uso:**
+
 ```bash
 chmod +x start.sh
 bash start.sh
@@ -332,6 +337,7 @@ bash start.sh
 **Responsabilidad:** Script de verificación del estado completo de la plataforma post-arranque.
 
 Comprueba 9 categorías:
+
 - Estado de los 9 containers Docker (healthy / Up).
 - 3 endpoints del backend (`/api/health`, `/api/config`, `/api/history`).
 - Frontend accesible en `:3000`.
@@ -342,6 +348,7 @@ Comprueba 9 categorías:
 Muestra un conteo final de comprobaciones pasadas/fallidas.
 
 **Uso:**
+
 ```bash
 bash verify.sh
 ```
@@ -355,6 +362,7 @@ Problema 1 — DVWA: Detecta errores en los logs del container DVWA y reinicia `
 Problema 2 — Frontend: Reconstruye y reinicia el container frontend cuando no responde en `:3000`.
 
 **Uso:**
+
 ```bash
 bash fix_frontend_dvwa.sh
 ```
@@ -364,6 +372,7 @@ bash fix_frontend_dvwa.sh
 **Responsabilidad:** Control de versiones — define qué no se commitea.
 
 Exclusiones clave:
+
 - `.env` y todas sus variantes (`.env.*`) — se preserva solo `.env.example`.
 - `node_modules/`, `.next/` — se regeneran.
 - `__pycache__/`, `*.pyc`, `.venv/` — artefactos Python.
@@ -375,6 +384,7 @@ Exclusiones clave:
 **Responsabilidad:** Excluye archivos del contexto de build de Docker para reducir el tamaño de la imagen y el tiempo de construcción.
 
 Exclusiones clave:
+
 - `node_modules/`, `.next/`, `.pnpm-store/` — no van en la imagen.
 - `.env`, `.env.*` — nunca incluir credenciales en imágenes Docker.
 - `.git/`, `.vscode/`, `.idea/` — herramientas de desarrollo.
@@ -392,34 +402,34 @@ Exclusiones clave:
 
 **Componentes internos principales:**
 
-| Componente | Descripción |
-|---|---|
-| `app = Flask(__name__)` | Instancia principal de Flask |
-| `redis_client` | Conexión a Redis con autenticación |
-| `limiter` | Flask-Limiter — 20 req/h en POST /api/scan |
-| `orchestrator` | Instancia única de SecurityOrchestrator |
-| `require_token()` | Decorador de autenticación X-API-Token |
-| `get_scan_storage()` | Detección de disponibilidad Redis (cache 10s) |
-| `save_scan()` / `get_scan()` | Almacenamiento dual Redis/memoria |
-| `scans_fallback` | Diccionario en memoria protegido con threading.Lock |
-| `_cb_is_open()` | Circuit Breaker — verifica si el circuito está abierto |
-| `run_scan()` | Función ejecutada en thread separado — llama al orquestador |
-| `_persist_step_result()` | Persiste un resultado parcial en Redis sin sobreescribir |
+| Componente                   | Descripción                                                 |
+| ---------------------------- | ----------------------------------------------------------- |
+| `app = Flask(__name__)`      | Instancia principal de Flask                                |
+| `redis_client`               | Conexión a Redis con autenticación                          |
+| `limiter`                    | Flask-Limiter — 20 req/h en POST /api/scan                  |
+| `orchestrator`               | Instancia única de SecurityOrchestrator                     |
+| `require_token()`            | Decorador de autenticación X-API-Token                      |
+| `get_scan_storage()`         | Detección de disponibilidad Redis (cache 10s)               |
+| `save_scan()` / `get_scan()` | Almacenamiento dual Redis/memoria                           |
+| `scans_fallback`             | Diccionario en memoria protegido con threading.Lock         |
+| `_cb_is_open()`              | Circuit Breaker — verifica si el circuito está abierto      |
+| `run_scan()`                 | Función ejecutada en thread separado — llama al orquestador |
+| `_persist_step_result()`     | Persiste un resultado parcial en Redis sin sobreescribir    |
 
 **Endpoints expuestos:**
 
-| Método | Path | Autenticación | Rate limit |
-|---|---|---|---|
-| GET | `/api/health` | No | Exento |
-| POST | `/api/scan` | Token | 20/hora |
-| GET | `/api/scan/<id>/status` | Token | Exento |
-| GET | `/api/scan/<id>/report` | Token | Exento |
-| DELETE | `/api/scan/<id>` | Token | Default |
-| GET | `/api/history` | Token | Default |
-| GET | `/api/config` | No | Default |
-| GET | `/api/lab/status` | Token | Exento |
-| POST | `/api/lab/<id>/start` | Token | Default |
-| POST | `/api/lab/<id>/stop` | Token | Default |
+| Método | Path                    | Autenticación | Rate limit |
+| ------ | ----------------------- | ------------- | ---------- |
+| GET    | `/api/health`           | No            | Exento     |
+| POST   | `/api/scan`             | Token         | 20/hora    |
+| GET    | `/api/scan/<id>/status` | Token         | Exento     |
+| GET    | `/api/scan/<id>/report` | Token         | Exento     |
+| DELETE | `/api/scan/<id>`        | Token         | Default    |
+| GET    | `/api/history`          | Token         | Default    |
+| GET    | `/api/config`           | No            | Default    |
+| GET    | `/api/lab/status`       | Token         | Exento     |
+| POST   | `/api/lab/<id>/start`   | Token         | Default    |
+| POST   | `/api/lab/<id>/stop`    | Token         | Default    |
 
 **Constantes relevantes:**
 
@@ -436,6 +446,7 @@ ALLOWED_LAB_TARGETS = [...]  # Targets del laboratorio siempre permitidos
 **Responsabilidad:** Ejecutado por Docker antes de arrancar Gunicorn. Verifica que todas las herramientas esperadas estén disponibles y emite warnings para las que no están (sin detener el arranque — las herramientas faltantes activan simulación).
 
 **Comprobaciones que realiza:**
+
 1. Disponibilidad de: `nmap`, `nuclei`, `gobuster`, `ffuf`, `sqlmap`, `searchsploit`.
 2. Existencia de `/app/reports/` (lo crea si no existe).
 3. Número de templates Nuclei en `/home/scanner/nuclei-templates/*.yaml`.
@@ -548,6 +559,7 @@ Se incluye directamente en el repositorio para garantizar que la herramienta de 
 ```
 
 **Razones de las versiones específicas:**
+
 - **Go 1.22.5 manual:** El paquete `golang-go` de Debian Bookworm es la versión 1.19, incompatible con los módulos Go de gobuster v3.6.0, ffuf v2.1.0 y nuclei v3.2.4.
 - **gobuster v3.6.0:** La versión v3.8.2 requiere la directiva `tool` de Go 1.24, no disponible en Go 1.22.5.
 - **nuclei v3.2.4:** Versión estable probada. El flag `-jsonl` (una línea JSON por hallazgo) funciona correctamente en esta versión.
@@ -568,24 +580,24 @@ Todos los módulos implementan `_simulate_scan()` como último fallback cuando l
 
 **Métodos públicos principales:**
 
-| Método | Descripción |
-|---|---|
-| `__init__()` | Instancia todos los módulos, configura timeouts desde env |
-| `run_full_scan(target, options)` | Ejecuta el pipeline completo de 11 pasos |
-| `_get_session_for_target(target)` | Auto-login específico por laboratorio |
-| `run_with_timeout(func, seconds)` | Timeout seguro con `threading.Event` |
-| `_run_with_retry(func, tool_name)` | Reintentos con backoff exponencial |
-| `_run_wappalyzer(target)` | Paso 1 — llama a WappalyzerScanner |
-| `_run_nmap(target)` | Paso 2 — llama a NmapScanner |
-| `_run_patator(target, cookie)` | Paso 3 — llama a PatatorScanner |
-| `_run_metasploit(target, technologies)` | Paso 4 — llama a MetasploitScanner |
-| `_run_ffuf(target, cookie)` | Paso 5 — llama a FfufScanner |
-| `_run_gobuster(target, cookie)` | Paso 6 — llama a GobusterScanner |
-| `_run_zap_full(target, cookie, urls)` | Paso 7 — spider + active scan ZAP unificado |
-| `_run_nuclei(target, technologies, cookie)` | Paso 8 — llama a NucleiScanner |
-| `_run_injection(target, technologies, cookie)` | Paso 9 — llama a InjectionScanner |
-| `_run_searchsploit(technologies, ports)` | Paso 10 — llama a SearchsploitScanner |
-| `_calculate_score(results)` | Paso 11 — llama a scoring.py |
+| Método                                         | Descripción                                               |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| `__init__()`                                   | Instancia todos los módulos, configura timeouts desde env |
+| `run_full_scan(target, options)`               | Ejecuta el pipeline completo de 11 pasos                  |
+| `_get_session_for_target(target)`              | Auto-login específico por laboratorio                     |
+| `run_with_timeout(func, seconds)`              | Timeout seguro con `threading.Event`                      |
+| `_run_with_retry(func, tool_name)`             | Reintentos con backoff exponencial                        |
+| `_run_wappalyzer(target)`                      | Paso 1 — llama a WappalyzerScanner                        |
+| `_run_nmap(target)`                            | Paso 2 — llama a NmapScanner                              |
+| `_run_patator(target, cookie)`                 | Paso 3 — llama a PatatorScanner                           |
+| `_run_metasploit(target, technologies)`        | Paso 4 — llama a MetasploitScanner                        |
+| `_run_ffuf(target, cookie)`                    | Paso 5 — llama a FfufScanner                              |
+| `_run_gobuster(target, cookie)`                | Paso 6 — llama a GobusterScanner                          |
+| `_run_zap_full(target, cookie, urls)`          | Paso 7 — spider + active scan ZAP unificado               |
+| `_run_nuclei(target, technologies, cookie)`    | Paso 8 — llama a NucleiScanner                            |
+| `_run_injection(target, technologies, cookie)` | Paso 9 — llama a InjectionScanner                         |
+| `_run_searchsploit(technologies, ports)`       | Paso 10 — llama a SearchsploitScanner                     |
+| `_calculate_score(results)`                    | Paso 11 — llama a scoring.py                              |
 
 ### server/modules/injection_scanner.py
 
@@ -595,20 +607,21 @@ Todos los módulos implementan `_simulate_scan()` como último fallback cuando l
 
 **Técnicas implementadas:**
 
-| # | Técnica | Subtipos cubiertos |
-|---|---|---|
-| 1 | SQL Injection | Error-based, UNION, Boolean-Blind, Time-Blind, Auth-Bypass, Stacked, Second-Order |
-| 2 | NoSQL Injection | MongoDB `$gt`, `$ne`, regex bypass |
-| 3 | XPath Injection | Auth bypass, error-based |
-| 4 | XML / XXE | File read, OOB, blind |
-| 5 | XSS | Reflected, Stored, DOM |
-| 6 | Command Injection | `;`, `|`, backticks, `&&` |
-| 7 | Path Traversal | LFI, `../../../etc/passwd`, Windows paths |
-| 8 | SSRF | Acceso a hosts internos, bypass CORS |
-| 9 | SSTI | Jinja2, Twig, Freemarker, Velocity |
-| 10 | LDAP Injection | Filter bypass, wildcard injection |
+| #   | Técnica           | Subtipos cubiertos                                                                |
+| --- | ----------------- | --------------------------------------------------------------------------------- |
+| 1   | SQL Injection     | Error-based, UNION, Boolean-Blind, Time-Blind, Auth-Bypass, Stacked, Second-Order |
+| 2   | NoSQL Injection   | MongoDB `$gt`, `$ne`, regex bypass                                                |
+| 3   | XPath Injection   | Auth bypass, error-based                                                          |
+| 4   | XML / XXE         | File read, OOB, blind                                                             |
+| 5   | XSS               | Reflected, Stored, DOM                                                            |
+| 6   | Command Injection | `;`, `                                                                            | `, backticks, `&&` |
+| 7   | Path Traversal    | LFI, `../../../etc/passwd`, Windows paths                                         |
+| 8   | SSRF              | Acceso a hosts internos, bypass CORS                                              |
+| 9   | SSTI              | Jinja2, Twig, Freemarker, Velocity                                                |
+| 10  | LDAP Injection    | Filter bypass, wildcard injection                                                 |
 
 **Compatibilidad por laboratorio:**
+
 - Juice Shop: REST API / JSON / JWT Bearer token.
 - DVWA: Formularios PHP / cookies de sesión (`security=low`).
 - WebGoat: Java Spring / JSON / JWT.
@@ -634,13 +647,13 @@ Todos los módulos implementan `_simulate_scan()` como último fallback cuando l
 
 **Selección automática de política de escaneo:**
 
-| Target detectado | Política ZAP |
-|---|---|
-| DVWA | `Dev Standard` |
-| WebGoat | `Dev Standard` |
-| Juice Shop | `Dev CICD` |
-| Testfire | `Dev Full` |
-| Cualquier otro | `Default Policy` |
+| Target detectado | Política ZAP     |
+| ---------------- | ---------------- |
+| DVWA             | `Dev Standard`   |
+| WebGoat          | `Dev Standard`   |
+| Juice Shop       | `Dev CICD`       |
+| Testfire         | `Dev Full`       |
+| Cualquier otro   | `Default Policy` |
 
 **Inyección de URLs:** El método `inject_urls()` inyecta en ZAP las URLs descubiertas por ffuf y Gobuster antes del escaneo activo, ampliando la cobertura.
 
@@ -653,11 +666,13 @@ Todos los módulos implementan `_simulate_scan()` como último fallback cuando l
 **Corrección crítica:** Los parámetros `threads`, `initial_delay_ms` y `timeout` deben pasarse en `__init__()`, no en `scan()`. El método `scan()` no acepta estos parámetros.
 
 **Cadena de fallback de wordlists:**
+
 1. `/usr/share/wordlists/seclists/Discovery/Web-Content/common.txt` (SecLists)
 2. `/app/wordlist-common.txt` (wordlist incluida en el repo)
 3. `/usr/share/wordlists/dirb/common.txt` (enlace simbólico)
 
 **Enum de tecnologías para wordlist especializada:**
+
 ```python
 class TechFingerprint(Enum):
     WORDPRESS = "wordpress"
@@ -680,12 +695,12 @@ class TechFingerprint(Enum):
 
 **Tags por laboratorio:**
 
-| Lab | Tags nuclei |
-|---|---|
+| Lab        | Tags nuclei                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
 | Juice Shop | `cve,sqli,xss,jwt,cors,ssrf,owasp,exposure,swagger,token,oauth,misconfig,header,redirect,api,nodejs` |
-| DVWA | `cve,sqli,xss,lfi,rce,rfi,default-login,misconfig,header,php,exposure` |
-| WebGoat | `cve,sqli,xss,jwt,xxe,ssrf,cors,misconfig,header,java,spring,exposure` |
-| Genérico | `cve,exposure,misconfig,default-login,header,cors,ssrf,token,redirect` |
+| DVWA       | `cve,sqli,xss,lfi,rce,rfi,default-login,misconfig,header,php,exposure`                               |
+| WebGoat    | `cve,sqli,xss,jwt,xxe,ssrf,cors,misconfig,header,java,spring,exposure`                               |
+| Genérico   | `cve,exposure,misconfig,default-login,header,cors,ssrf,token,redirect`                               |
 
 ### server/modules/patator.py
 
@@ -694,13 +709,15 @@ class TechFingerprint(Enum):
 **Responsabilidad:** Ataques de fuerza bruta y diccionario contra formularios de login HTTP.
 
 **Estrategia en cascada:**
+
 1. `requests` con manejo automático de CSRF token — compatible con los 3 labs.
 2. Binario `patator` como fallback.
 3. `_simulate_scan()` si ninguno está disponible.
 
 **Wordlists integradas:**
+
 ```python
-_DEFAULT_USERS = ['admin', 'guest', 'marlon', 'securescan',
+_DEFAULT_USERS = ['admin', 'guest', 'marlon', 'pentawark',
                   'admin@juice-sh.op', 'jsmith', 'administrator',
                   'user', 'test', 'root', 'demo', 'operator', 'manager', 'support']
 
@@ -717,6 +734,7 @@ _DEFAULT_PASSES = ['password', 'admin123', 'Password', 'demo1234',
 **Responsabilidad:** Escaneo de puertos y detección de servicios/versiones/OS.
 
 **Comando base:**
+
 ```bash
 nmap -sV -sC -O --script=banner,version -T4 -p <ports> --open -oX - <hostname>
 ```
@@ -732,6 +750,7 @@ nmap -sV -sC -O --script=banner,version -T4 -p <ports> --open -oX - <hostname>
 **Responsabilidad:** Identificación de tecnologías web (fingerprinting) usando python-Wappalyzer.
 
 **Estrategia de detección en cascada:**
+
 1. `python-Wappalyzer` (librería Python, sin proceso externo).
 2. `wappalyzer-cli` (Node.js CLI, opcional).
 3. `_simulate_scan()` (datos predefinidos por laboratorio).
@@ -767,6 +786,7 @@ nmap -sV -sC -O --script=banner,version -T4 -p <ports> --open -oX - <hostname>
 **Responsabilidad:** Fuzzing de endpoints y descubrimiento de rutas/archivos (ffuf v2.1.0).
 
 **Comando base:**
+
 ```bash
 ffuf -u <target>/FUZZ -w <wordlist> -o <output.json> -of json
      -H "Cookie: <cookie>" -mc 200,204,301,302,307,401,403
@@ -788,6 +808,7 @@ ffuf -u <target>/FUZZ -w <wordlist> -o <output.json> -of json
 **Responsabilidad:** Calcular la puntuación de seguridad global del objetivo analizado.
 
 **Dataclass de pesos:**
+
 ```python
 @dataclass
 class SecurityWeights:
@@ -810,12 +831,12 @@ class SecurityWeights:
 
 **Funciones principales:**
 
-| Función | Formato | Librería |
-|---|---|---|
+| Función                           | Formato | Librería                 |
+| --------------------------------- | ------- | ------------------------ |
 | `generate_html_report(scan_data)` | `.html` | `html.escape()` (stdlib) |
-| `generate_pdf_report(scan_data)` | `.pdf` | `pdfkit` + `wkhtmltopdf` |
-| `generate_json_report(scan_data)` | `.json` | `json` (stdlib) |
-| `generate_csv_report(scan_data)` | `.csv` | `csv` (stdlib) |
+| `generate_pdf_report(scan_data)`  | `.pdf`  | `pdfkit` + `wkhtmltopdf` |
+| `generate_json_report(scan_data)` | `.json` | `json` (stdlib)          |
+| `generate_csv_report(scan_data)`  | `.csv`  | `csv` (stdlib)           |
 
 **Almacenamiento:** `/app/reports/report-<scan_id>.<format>` (mapeado al volumen Docker `scan-reports`).
 
@@ -829,6 +850,7 @@ class SecurityWeights:
 
 **Tamaño:** 57 líneas  
 **Responsabilidad:** Layout raíz de la aplicación. Define:
+
 - Fuente tipográfica Geist (importada desde el paquete `geist`).
 - `ThemeProvider` (tema claro/oscuro con `next-themes`).
 - Metadatos globales (`title`, `description`, favicon).
@@ -844,6 +866,7 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 
 **Tamaño:** 466 líneas  
 **Responsabilidad:** Landing page. Contiene:
+
 - Hero section con descripción del sistema y botón de inicio.
 - Grid de features/herramientas con iconos.
 - Sección de estadísticas (número de herramientas, targets, etc.).
@@ -856,6 +879,7 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 **Responsabilidad:** Página principal del escáner — la más usada del sistema.
 
 **Contenido:**
+
 - `ScanProvider` wrapping para el Context de estado.
 - Panel de estadísticas por herramienta con `TOOL_META` (nombre, icono, descripción de cada módulo).
 - Grid de "Quick Labs" con botones para seleccionar DVWA, Juice Shop, WebGoat con un clic.
@@ -869,6 +893,7 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 **Responsabilidad:** Panel de control del laboratorio.
 
 **Funcionalidades:**
+
 - Estado de cada container (running/stopped/starting/error) con polling cada 5 segundos.
 - Botones de Start/Stop para cada lab (Juice Shop, DVWA, WebGoat).
 - URLs directas a cada laboratorio con botones de apertura.
@@ -881,6 +906,7 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 **Responsabilidad:** Historial de escaneos.
 
 **Funcionalidades:**
+
 - Lista de los últimos 100 escaneos ordenados por fecha descendente.
 - Columnas: target, estado, puntuación (grade), fecha, duración.
 - Botón de eliminación por escaneo.
@@ -893,6 +919,7 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 **Responsabilidad:** Documentación embebida en la aplicación.
 
 **Funcionalidades:**
+
 - Sidebar con índice de documentos (api, architecture, deployment, security, tools, contributing).
 - Renderizado de Markdown a HTML con estilos aplicados.
 - Sintaxis de código con resaltado.
@@ -904,6 +931,7 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 **Responsabilidad:** API Route de Next.js que sirve los archivos Markdown de `/public/docs/` como respuesta HTTP.
 
 **Funcionamiento:**
+
 1. Recibe `slug` como parámetro de ruta (e.g., `api`, `architecture`).
 2. Lee el archivo `/public/docs/<slug>.md` desde el filesystem.
 3. Responde con `Content-Type: text/plain; charset=utf-8`.
@@ -919,6 +947,7 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 **Responsabilidad:** Formulario principal de configuración e inicio de escaneos.
 
 **Secciones del formulario:**
+
 - Input de URL del target con validación en tiempo real (usa `lib/validators.ts`).
 - Botones de "Quick Lab" para seleccionar DVWA, Juice Shop y WebGoat directamente.
 - Checkboxes para activar/desactivar cada herramienta del pipeline.
@@ -926,6 +955,7 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 - Botón de inicio que llama a `startScan()` del Context.
 
 **Herramientas configurables en el formulario:**
+
 ```
 □ Wappalyzer    □ Nmap         □ Gobuster
 □ ZAP           □ Searchsploit □ Metasploit
@@ -939,6 +969,7 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 **Responsabilidad:** Visualización del progreso del escaneo en tiempo real.
 
 **Elementos visuales:**
+
 - Lista vertical de pasos del pipeline con icono de estado para cada uno:
   - `pending` — círculo gris
   - `running` — spinner animado
@@ -956,18 +987,18 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 
 **Tabs principales:**
 
-| Tab | Contenido |
-|---|---|
-| Resumen | Score, grade, risk level, métricas globales, gráfico de distribución |
-| Vulnerabilidades | Tabla filtreable por severidad con descripción, solución y CVSS |
-| Tecnologías | Lista de tecnologías detectadas por Wappalyzer con versiones |
-| Puertos | Tabla de puertos abiertos detectados por Nmap |
-| Directorios | URLs/paths descubiertos por Gobuster y ffuf |
-| SQLi | Resultados del InjectionScanner y SQLMap |
-| Nuclei | Hallazgos de Nuclei por plantilla y severidad |
-| Brute Force | Credenciales encontradas por Patator |
-| Exploits | Exploits correlacionados por Searchsploit |
-| Metasploit | Resultados de módulos Metasploit |
+| Tab              | Contenido                                                            |
+| ---------------- | -------------------------------------------------------------------- |
+| Resumen          | Score, grade, risk level, métricas globales, gráfico de distribución |
+| Vulnerabilidades | Tabla filtreable por severidad con descripción, solución y CVSS      |
+| Tecnologías      | Lista de tecnologías detectadas por Wappalyzer con versiones         |
+| Puertos          | Tabla de puertos abiertos detectados por Nmap                        |
+| Directorios      | URLs/paths descubiertos por Gobuster y ffuf                          |
+| SQLi             | Resultados del InjectionScanner y SQLMap                             |
+| Nuclei           | Hallazgos de Nuclei por plantilla y severidad                        |
+| Brute Force      | Credenciales encontradas por Patator                                 |
+| Exploits         | Exploits correlacionados por Searchsploit                            |
+| Metasploit       | Resultados de módulos Metasploit                                     |
 
 **Acciones disponibles:** Descarga de reporte (abre `ReportDownloadModal`).
 
@@ -979,15 +1010,16 @@ Define las variables CSS para todos los tokens de color en modo claro y oscuro: 
 **Formatos disponibles:** HTML, PDF, JSON, CSV.
 
 **Mecanismo de descarga:**
+
 ```typescript
-const response = await fetch(`/api/scan/${scanId}/report?format=${format}`)
-const blob = await response.blob()
-const url  = URL.createObjectURL(blob)
-const a    = document.createElement('a')
-a.href     = url
-a.download = `security-report-${scanId}.${format}`
-a.click()
-URL.revokeObjectURL(url)
+const response = await fetch(`/api/scan/${scanId}/report?format=${format}`);
+const blob = await response.blob();
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = `security-report-${scanId}.${format}`;
+a.click();
+URL.revokeObjectURL(url);
 ```
 
 ### components/header.tsx
@@ -996,6 +1028,7 @@ URL.revokeObjectURL(url)
 **Responsabilidad:** Header de navegación global de la aplicación.
 
 **Contenido:**
+
 - Logo e ícono SVG de PentaWark.
 - Links de navegación: Scanner, Historial, Laboratorio, Documentación.
 - Toggle de tema claro/oscuro (usando `next-themes`).
@@ -1016,21 +1049,21 @@ El directorio `components/ui/` contiene **55 archivos** (53 `.tsx` + 2 `.ts`) ge
 
 **Componentes más relevantes para el proyecto:**
 
-| Archivo | Tamaño | Descripción |
-|---|---|---|
-| `sidebar.tsx` | 726 líneas | Sidebar colapsable con submenús y navegación anidada |
-| `chart.tsx` | 353 líneas | Wrapper recharts con estilos temáticos integrados |
-| `menubar.tsx` | 276 líneas | Barra de menú accesible (Radix UI MenuBar) |
-| `dropdown-menu.tsx` | 257 líneas | Menú desplegable (Radix UI DropdownMenu) |
-| `context-menu.tsx` | 252 líneas | Menú de contexto (Radix UI ContextMenu) |
-| `field.tsx` | 244 líneas | Campo de formulario compuesto con label y error |
-| `carousel.tsx` | 241 líneas | Carrusel (embla-carousel-react) |
-| `select.tsx` | 185 líneas | Select nativo accesible (Radix UI Select) |
-| `command.tsx` | 184 líneas | Paleta de comandos (cmdk) |
-| `use-toast.ts` | 191 líneas | Hook de gestión de toasts |
-| `calendar.tsx` | — | DayPicker v8 — downgrade intencional de v9 |
-| `form.tsx` | 167 líneas | Integración React Hook Form + Radix |
-| `dialog.tsx` | 143 líneas | Modal dialog (Radix UI Dialog) |
+| Archivo             | Tamaño     | Descripción                                          |
+| ------------------- | ---------- | ---------------------------------------------------- |
+| `sidebar.tsx`       | 726 líneas | Sidebar colapsable con submenús y navegación anidada |
+| `chart.tsx`         | 353 líneas | Wrapper recharts con estilos temáticos integrados    |
+| `menubar.tsx`       | 276 líneas | Barra de menú accesible (Radix UI MenuBar)           |
+| `dropdown-menu.tsx` | 257 líneas | Menú desplegable (Radix UI DropdownMenu)             |
+| `context-menu.tsx`  | 252 líneas | Menú de contexto (Radix UI ContextMenu)              |
+| `field.tsx`         | 244 líneas | Campo de formulario compuesto con label y error      |
+| `carousel.tsx`      | 241 líneas | Carrusel (embla-carousel-react)                      |
+| `select.tsx`        | 185 líneas | Select nativo accesible (Radix UI Select)            |
+| `command.tsx`       | 184 líneas | Paleta de comandos (cmdk)                            |
+| `use-toast.ts`      | 191 líneas | Hook de gestión de toasts                            |
+| `calendar.tsx`      | —          | DayPicker v8 — downgrade intencional de v9           |
+| `form.tsx`          | 167 líneas | Integración React Hook Form + Radix                  |
+| `dialog.tsx`        | 143 líneas | Modal dialog (Radix UI Dialog)                       |
 
 **Nota sobre `calendar.tsx`:** Fue reescrito para usar la API de `react-day-picker` v8.10.1. La versión v9 tiene una API completamente diferente e incompatible. La dependencia está fijada en `"react-day-picker": "^8.10.1"` en `package.json` para evitar actualizaciones accidentales.
 
@@ -1044,9 +1077,10 @@ El directorio `components/ui/` contiene **55 archivos** (53 `.tsx` + 2 `.ts`) ge
 **Responsabilidad:** Cliente HTTP tipado que centraliza toda la comunicación con el backend Flask.
 
 **Configuración:**
+
 ```typescript
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
-const API_TOKEN   = process.env.NEXT_PUBLIC_API_TOKEN || ''
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_TOKEN = process.env.NEXT_PUBLIC_API_TOKEN || "";
 ```
 
 **Interfaces TypeScript principales:**
@@ -1108,18 +1142,18 @@ interface ScanResults {
 
 **Funciones exportadas:**
 
-| Función | Método HTTP | Endpoint |
-|---|---|---|
-| `startScan(target, options)` | POST | `/api/scan` |
-| `getScanResults(jobId)` | GET | `/api/scan/<id>/status` |
-| `getScanHistory()` | GET | `/api/history` |
-| `deleteScan(scanId)` | DELETE | `/api/scan/<id>` |
-| `downloadReport(scanId, format)` | GET | `/api/scan/<id>/report?format=<fmt>` |
-| `getLabStatus()` | GET | `/api/lab/status` |
-| `startLab(labId)` | POST | `/api/lab/<id>/start` |
-| `stopLab(labId)` | POST | `/api/lab/<id>/stop` |
-| `getConfig()` | GET | `/api/config` |
-| `healthCheck()` | GET | `/api/health` |
+| Función                          | Método HTTP | Endpoint                             |
+| -------------------------------- | ----------- | ------------------------------------ |
+| `startScan(target, options)`     | POST        | `/api/scan`                          |
+| `getScanResults(jobId)`          | GET         | `/api/scan/<id>/status`              |
+| `getScanHistory()`               | GET         | `/api/history`                       |
+| `deleteScan(scanId)`             | DELETE      | `/api/scan/<id>`                     |
+| `downloadReport(scanId, format)` | GET         | `/api/scan/<id>/report?format=<fmt>` |
+| `getLabStatus()`                 | GET         | `/api/lab/status`                    |
+| `startLab(labId)`                | POST        | `/api/lab/<id>/start`                |
+| `stopLab(labId)`                 | POST        | `/api/lab/<id>/stop`                 |
+| `getConfig()`                    | GET         | `/api/config`                        |
+| `healthCheck()`                  | GET         | `/api/health`                        |
 
 ### lib/scan-context.tsx
 
@@ -1127,22 +1161,24 @@ interface ScanResults {
 **Responsabilidad:** React Context que mantiene el estado global del escaneo activo y expone las acciones para iniciar, cancelar y limpiar escaneos.
 
 **Context value expuesto:**
+
 ```typescript
 interface ScanContextValue {
-  currentScan: ScanResults | null    // Resultado actual (parcial o final)
-  isScanning: boolean                // true mientras el scan corre
-  error: string | null               // Mensaje de error si falló
-  startScan: (target: string, options: ScanOptions) => Promise<void>
-  cancelScan: () => void             // Detiene el polling (no cancela el scan en servidor)
-  clearResults: () => void           // Limpia el estado para un nuevo scan
+  currentScan: ScanResults | null; // Resultado actual (parcial o final)
+  isScanning: boolean; // true mientras el scan corre
+  error: string | null; // Mensaje de error si falló
+  startScan: (target: string, options: ScanOptions) => Promise<void>;
+  cancelScan: () => void; // Detiene el polling (no cancela el scan en servidor)
+  clearResults: () => void; // Limpia el estado para un nuevo scan
 }
 ```
 
 **Ciclo de vida del polling:** Se inicia con `setInterval(pollScan, 2000)` tras el POST a `/api/scan`. El polling se detiene automáticamente cuando el status es `completed` o `error`.
 
 **Hook de consumo:**
+
 ```typescript
-export const useScan = () => useContext(ScanContext)
+export const useScan = () => useContext(ScanContext);
 ```
 
 ### lib/validators.ts
@@ -1152,12 +1188,12 @@ export const useScan = () => useContext(ScanContext)
 
 **Validaciones implementadas:**
 
-| Función | Qué valida |
-|---|---|
-| `validateTarget(url)` | URL válida, esquema http/https, sin localhost |
-| `validateLabTarget(url)` | URL de laboratorio reconocida |
-| `isValidURL(str)` | Validación básica de URL bien formada |
-| `sanitizeTarget(url)` | Limpieza de espacios y caracteres peligrosos |
+| Función                  | Qué valida                                    |
+| ------------------------ | --------------------------------------------- |
+| `validateTarget(url)`    | URL válida, esquema http/https, sin localhost |
+| `validateLabTarget(url)` | URL de laboratorio reconocida                 |
+| `isValidURL(str)`        | Validación básica de URL bien formada         |
+| `sanitizeTarget(url)`    | Limpieza de espacios y caracteres peligrosos  |
 
 ### lib/utils.ts
 
@@ -1165,9 +1201,11 @@ export const useScan = () => useContext(ScanContext)
 **Responsabilidad:** Re-exporta la función `cn()` de `tailwind-merge` + `clsx` para composición condicional de clases CSS.
 
 ```typescript
-import { clsx, type ClassValue } from 'clsx'
-import { twMerge } from 'tailwind-merge'
-export function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)) }
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
 ```
 
 ---
@@ -1179,7 +1217,7 @@ export function cn(...inputs: ClassValue[]) { return twMerge(clsx(inputs)) }
 **Responsabilidad:** Hook para detectar si el viewport actual es móvil (≤768px).
 
 ```typescript
-export function useIsMobile(): boolean
+export function useIsMobile(): boolean;
 ```
 
 Usa `window.matchMedia('(max-width: 768px)')` con un listener para cambios de tamaño de ventana. Tiene el mismo contenido que `components/ui/use-mobile.tsx` — ambos existen por compatibilidad con imports de distintas partes del código.
@@ -1192,14 +1230,14 @@ Usa `window.matchMedia('(max-width: 768px)')` con un listener para cambios de ta
 
 Directorio con 6 archivos Markdown que son servidos por la API Route `app/api/docs/[slug]/route.ts` y renderizados en `app/docs/page.tsx`.
 
-| Archivo | Contenido |
-|---|---|
-| `api.md` | Referencia completa de la API REST |
-| `architecture.md` | Diagrama de arquitectura del sistema |
-| `deployment.md` | Guía de despliegue con Docker Compose |
-| `security.md` | Consideraciones de seguridad y uso ético |
-| `tools.md` | Documentación de cada herramienta integrada |
-| `contributing.md` | Guía para contribuidores al proyecto |
+| Archivo           | Contenido                                   |
+| ----------------- | ------------------------------------------- |
+| `api.md`          | Referencia completa de la API REST          |
+| `architecture.md` | Diagrama de arquitectura del sistema        |
+| `deployment.md`   | Guía de despliegue con Docker Compose       |
+| `security.md`     | Consideraciones de seguridad y uso ético    |
+| `tools.md`        | Documentación de cada herramienta integrada |
+| `contributing.md` | Guía para contribuidores al proyecto        |
 
 ### public/icon.svg — Icono Principal
 
@@ -1213,29 +1251,29 @@ SVG vectorial del logo de PentaWark. Usado como favicon y en el header de la apl
 
 Define 10 tareas ejecutables desde VS Code (Ctrl+Shift+B o Terminal → Run Task):
 
-| Tarea | Comando |
-|---|---|
-| Frontend: Iniciar Desarrollo | `pnpm dev` |
-| Backend: Iniciar Servidor | `python app.py` (en `server/`) |
-| Docker: Iniciar Laboratorio | `docker-compose up -d` |
-| Docker: Detener Laboratorio | `docker-compose down` |
-| Docker: Ver Logs | `docker-compose logs -f` |
-| Backend: Instalar Dependencias | `python3 -m venv venv && pip install -r requirements.txt` |
-| Frontend: Instalar Dependencias | `pnpm install` |
-| Full Stack: Iniciar Todo | Secuencia: Docker → Backend → Frontend |
-| Frontend: Build Producción | `pnpm build` |
-| Frontend: Lint | `pnpm lint` |
+| Tarea                           | Comando                                                   |
+| ------------------------------- | --------------------------------------------------------- |
+| Frontend: Iniciar Desarrollo    | `pnpm dev`                                                |
+| Backend: Iniciar Servidor       | `python app.py` (en `server/`)                            |
+| Docker: Iniciar Laboratorio     | `docker-compose up -d`                                    |
+| Docker: Detener Laboratorio     | `docker-compose down`                                     |
+| Docker: Ver Logs                | `docker-compose logs -f`                                  |
+| Backend: Instalar Dependencias  | `python3 -m venv venv && pip install -r requirements.txt` |
+| Frontend: Instalar Dependencias | `pnpm install`                                            |
+| Full Stack: Iniciar Todo        | Secuencia: Docker → Backend → Frontend                    |
+| Frontend: Build Producción      | `pnpm build`                                              |
+| Frontend: Lint                  | `pnpm lint`                                               |
 
 ### .vscode/launch.json — Configuraciones de Debugging
 
 Define 3 configuraciones de debug y 1 compound:
 
-| Configuración | Descripción |
-|---|---|
-| `Backend: Flask` | Debugpy — lanza `server/app.py` con `FLASK_DEBUG=1` |
-| `Frontend: Next.js` | Node.js — lanza `pnpm dev` con apertura automática de browser |
-| `Frontend: Chrome Debug` | Chrome — conecta al browser en `http://localhost:3000` |
-| `Full Stack Debug` | Compound — lanza Flask + Next.js simultáneamente |
+| Configuración            | Descripción                                                   |
+| ------------------------ | ------------------------------------------------------------- |
+| `Backend: Flask`         | Debugpy — lanza `server/app.py` con `FLASK_DEBUG=1`           |
+| `Frontend: Next.js`      | Node.js — lanza `pnpm dev` con apertura automática de browser |
+| `Frontend: Chrome Debug` | Chrome — conecta al browser en `http://localhost:3000`        |
+| `Full Stack Debug`       | Compound — lanza Flask + Next.js simultáneamente              |
 
 ### .vscode/extensions.json — Extensiones Recomendadas
 
@@ -1251,18 +1289,18 @@ Configuración local del editor: tab size, formato al guardar, linting automáti
 
 ### Resumen de scripts bash
 
-| Script | Propósito | Cuándo usar |
-|---|---|---|
-| `start.sh` | Arranque completo en orden correcto | Primera vez o reinicio completo |
-| `verify.sh` | Verificación de estado de todos los servicios | Diagnóstico post-arranque |
-| `fix_frontend_dvwa.sh` | Reparación de DVWA y Frontend | Cuando alguno de los dos no responde |
+| Script                 | Propósito                                     | Cuándo usar                          |
+| ---------------------- | --------------------------------------------- | ------------------------------------ |
+| `start.sh`             | Arranque completo en orden correcto           | Primera vez o reinicio completo      |
+| `verify.sh`            | Verificación de estado de todos los servicios | Diagnóstico post-arranque            |
+| `fix_frontend_dvwa.sh` | Reparación de DVWA y Frontend                 | Cuando alguno de los dos no responde |
 
 ### Jerarquía de Dockerfiles
 
-| Dockerfile | Contexto de build | Usa cache de |
-|---|---|---|
+| Dockerfile            | Contexto de build       | Usa cache de              |
+| --------------------- | ----------------------- | ------------------------- |
 | `Dockerfile.frontend` | Raíz del proyecto (`.`) | pnpm install (stage deps) |
-| `server/Dockerfile` | Subdirectorio `server/` | pip install (capa Python) |
+| `server/Dockerfile`   | Subdirectorio `server/` | pip install (capa Python) |
 
 El `docker-compose.yml` usa `server/Dockerfile` tanto para el servicio `api` como para `sqlmapapi` (con un CMD diferente para sqlmapapi).
 
@@ -1273,6 +1311,7 @@ El `docker-compose.yml` usa `server/Dockerfile` tanto para el servicio `api` com
 ### next.config.mjs
 
 **Características clave configuradas:**
+
 - `reactStrictMode: true` — detecta problemas en desarrollo.
 - `poweredByHeader: false` — elimina el header `X-Powered-By: Next.js` por seguridad.
 - `output: 'standalone'` — genera un bundle standalone para Docker.
@@ -1285,6 +1324,7 @@ El `docker-compose.yml` usa `server/Dockerfile` tanto para el servicio `api` com
 ### tsconfig.json
 
 **Opciones clave:**
+
 - `"strict": true` — tipado estricto completo.
 - `"target": "ES6"` — compilación a ES6.
 - `"moduleResolution": "bundler"` — resolución moderna de módulos.
@@ -1294,6 +1334,7 @@ El `docker-compose.yml` usa `server/Dockerfile` tanto para el servicio `api` com
 ### tailwind.config.ts
 
 **Características configuradas:**
+
 - `darkMode: ["class"]` — tema oscuro via clase `.dark` en `<html>`.
 - `content` — rutas de escaneo para purging: `pages/`, `components/`, `app/`, `src/`.
 - `theme.extend.colors` — sistema de colores completo usando variables CSS HSL (border, input, ring, background, foreground, primary, secondary, destructive, muted, accent, success, warning).
@@ -1303,6 +1344,7 @@ El `docker-compose.yml` usa `server/Dockerfile` tanto para el servicio `api` com
 ### components.json
 
 **Configuración de Shadcn/ui:**
+
 ```json
 {
   "style": "default",
@@ -1319,57 +1361,57 @@ El `docker-compose.yml` usa `server/Dockerfile` tanto para el servicio `api` com
 
 ### Backend Python — Líneas de código por archivo
 
-| Archivo | Líneas | Rol |
-|---|---|---|
-| `injection_scanner.py` | 1.689 | Motor de inyección (módulo más extenso) |
-| `orchestrator.py` | 1.107 | Pipeline central |
-| `sqlmap.py` | 1.265 | Integración SQLMap Enterprise |
-| `reporter.py` | 1.136 | Generación de reportes |
-| `app.py` | 1.010 | API Flask principal |
-| `zap_scanner.py` | 1.102 | Integración OWASP ZAP |
-| `scoring.py` | 530 | Sistema de puntuación |
-| `nuclei.py` | 560 | Integración Nuclei |
-| `gobuster.py` | 769 | Integración Gobuster |
-| `patator.py` | 666 | Integración Patator |
-| `nmap_scanner.py` | 359 | Integración Nmap |
-| `ffuf.py` | 305 | Integración ffuf |
-| `metasploit.py` | 288 | Integración Metasploit |
-| `searchsploit.py` | 262 | Integración Searchsploit |
-| `wappalyzer.py` | 228 | Integración Wappalyzer |
-| **TOTAL** | **11.290** | |
+| Archivo                | Líneas     | Rol                                     |
+| ---------------------- | ---------- | --------------------------------------- |
+| `injection_scanner.py` | 1.689      | Motor de inyección (módulo más extenso) |
+| `orchestrator.py`      | 1.107      | Pipeline central                        |
+| `sqlmap.py`            | 1.265      | Integración SQLMap Enterprise           |
+| `reporter.py`          | 1.136      | Generación de reportes                  |
+| `app.py`               | 1.010      | API Flask principal                     |
+| `zap_scanner.py`       | 1.102      | Integración OWASP ZAP                   |
+| `scoring.py`           | 530        | Sistema de puntuación                   |
+| `nuclei.py`            | 560        | Integración Nuclei                      |
+| `gobuster.py`          | 769        | Integración Gobuster                    |
+| `patator.py`           | 666        | Integración Patator                     |
+| `nmap_scanner.py`      | 359        | Integración Nmap                        |
+| `ffuf.py`              | 305        | Integración ffuf                        |
+| `metasploit.py`        | 288        | Integración Metasploit                  |
+| `searchsploit.py`      | 262        | Integración Searchsploit                |
+| `wappalyzer.py`        | 228        | Integración Wappalyzer                  |
+| **TOTAL**              | **11.290** |                                         |
 
 ### Frontend TypeScript — Líneas de código por archivo
 
-| Archivo | Líneas | Rol |
-|---|---|---|
-| `results-dashboard.tsx` | 1.249 | Dashboard de resultados (componente más extenso) |
-| `app/docs/page.tsx` | 605 | Documentación embebida |
-| `lib/api-client.ts` | 491 | Cliente HTTP tipado |
-| `app/scanner/page.tsx` | 475 | Página principal del escáner |
-| `app/lab/page.tsx` | 479 | Panel de laboratorio |
-| `lib/scan-context.tsx` | 350 | Context global de escaneo |
-| `components/scan-form.tsx` | 440 | Formulario de escaneo |
-| `components/scan-progress.tsx` | 313 | Progreso en tiempo real |
-| `components/report-download-modal.tsx` | 301 | Modal de descarga |
-| `app/history/page.tsx` | 273 | Historial de escaneos |
-| `components/header.tsx` | 137 | Header de navegación |
-| `lib/validators.ts` | 121 | Validación de inputs |
-| `app/layout.tsx` | 57 | Layout raíz |
-| `app/api/docs/[slug]/route.ts` | 57 | API Route de docs |
-| `app/page.tsx` | 466 | Landing page |
-| `lib/utils.ts` | 6 | Utilidad cn() |
-| `components/ui/` (55 archivos) | 6.281 | Librería de componentes Shadcn/ui |
-| **TOTAL** | **~12.112** | |
+| Archivo                                | Líneas      | Rol                                              |
+| -------------------------------------- | ----------- | ------------------------------------------------ |
+| `results-dashboard.tsx`                | 1.249       | Dashboard de resultados (componente más extenso) |
+| `app/docs/page.tsx`                    | 605         | Documentación embebida                           |
+| `lib/api-client.ts`                    | 491         | Cliente HTTP tipado                              |
+| `app/scanner/page.tsx`                 | 475         | Página principal del escáner                     |
+| `app/lab/page.tsx`                     | 479         | Panel de laboratorio                             |
+| `lib/scan-context.tsx`                 | 350         | Context global de escaneo                        |
+| `components/scan-form.tsx`             | 440         | Formulario de escaneo                            |
+| `components/scan-progress.tsx`         | 313         | Progreso en tiempo real                          |
+| `components/report-download-modal.tsx` | 301         | Modal de descarga                                |
+| `app/history/page.tsx`                 | 273         | Historial de escaneos                            |
+| `components/header.tsx`                | 137         | Header de navegación                             |
+| `lib/validators.ts`                    | 121         | Validación de inputs                             |
+| `app/layout.tsx`                       | 57          | Layout raíz                                      |
+| `app/api/docs/[slug]/route.ts`         | 57          | API Route de docs                                |
+| `app/page.tsx`                         | 466         | Landing page                                     |
+| `lib/utils.ts`                         | 6           | Utilidad cn()                                    |
+| `components/ui/` (55 archivos)         | 6.281       | Librería de componentes Shadcn/ui                |
+| **TOTAL**                              | **~12.112** |                                                  |
 
 ### Resumen de tamaños
 
-| Categoría | Archivos | Líneas |
-|---|---|---|
-| Backend Python | 15 módulos + app.py + entrypoint | 11.290 |
-| Frontend TS/TSX (sin ui/) | 16 archivos | ~5.831 |
-| Frontend TS/TSX (ui/) | 55 archivos | 6.281 |
-| Configuración y scripts | 12 archivos | ~500 |
-| **TOTAL DEL PROYECTO** | **~100 archivos** | **~23.902** |
+| Categoría                 | Archivos                         | Líneas      |
+| ------------------------- | -------------------------------- | ----------- |
+| Backend Python            | 15 módulos + app.py + entrypoint | 11.290      |
+| Frontend TS/TSX (sin ui/) | 16 archivos                      | ~5.831      |
+| Frontend TS/TSX (ui/)     | 55 archivos                      | 6.281       |
+| Configuración y scripts   | 12 archivos                      | ~500        |
+| **TOTAL DEL PROYECTO**    | **~100 archivos**                | **~23.902** |
 
 ---
 
@@ -1377,28 +1419,28 @@ El `docker-compose.yml` usa `server/Dockerfile` tanto para el servicio `api` com
 
 ### Backend Python
 
-| Elemento | Convención | Ejemplo |
-|---|---|---|
-| Clases | PascalCase | `SecurityOrchestrator`, `NucleiScanner` |
-| Funciones/métodos | snake_case | `run_full_scan()`, `_get_session_for_target()` |
-| Métodos privados | `_snake_case` | `_simulate_scan()`, `_cb_is_open()` |
-| Constantes de módulo | `_SCREAMING_SNAKE_CASE` | `_SKIP_EXPLOIT_TERMS`, `_DEFAULT_USERS` |
-| Constantes globales | `SCREAMING_SNAKE_CASE` | `FORBIDDEN_PATTERNS`, `ALLOWED_LAB_TARGETS` |
-| Variables de entorno | `SCREAMING_SNAKE_CASE` | `SCAN_TIMEOUT_ZAP`, `RESTRICT_TO_LAB_TARGETS` |
-| Archivos de módulos | `snake_case.py` | `nmap_scanner.py`, `injection_scanner.py` |
+| Elemento             | Convención              | Ejemplo                                        |
+| -------------------- | ----------------------- | ---------------------------------------------- |
+| Clases               | PascalCase              | `SecurityOrchestrator`, `NucleiScanner`        |
+| Funciones/métodos    | snake_case              | `run_full_scan()`, `_get_session_for_target()` |
+| Métodos privados     | `_snake_case`           | `_simulate_scan()`, `_cb_is_open()`            |
+| Constantes de módulo | `_SCREAMING_SNAKE_CASE` | `_SKIP_EXPLOIT_TERMS`, `_DEFAULT_USERS`        |
+| Constantes globales  | `SCREAMING_SNAKE_CASE`  | `FORBIDDEN_PATTERNS`, `ALLOWED_LAB_TARGETS`    |
+| Variables de entorno | `SCREAMING_SNAKE_CASE`  | `SCAN_TIMEOUT_ZAP`, `RESTRICT_TO_LAB_TARGETS`  |
+| Archivos de módulos  | `snake_case.py`         | `nmap_scanner.py`, `injection_scanner.py`      |
 
 ### Frontend TypeScript
 
-| Elemento | Convención | Ejemplo |
-|---|---|---|
-| Componentes React | PascalCase | `ScanForm`, `ResultsDashboard` |
-| Hooks | `use` + camelCase | `useScan`, `useIsMobile` |
-| Interfaces | PascalCase | `ScanResults`, `SecurityScore` |
-| Types simples | PascalCase | `Grade`, `RiskLevel` |
-| Funciones de utilidad | camelCase | `startScan()`, `validateTarget()` |
-| Archivos de componentes | `kebab-case.tsx` | `scan-form.tsx`, `results-dashboard.tsx` |
-| Archivos de páginas | `page.tsx` dentro de directorio | `app/scanner/page.tsx` |
-| Variables de entorno | `NEXT_PUBLIC_*` (públicas) | `NEXT_PUBLIC_API_URL` |
+| Elemento                | Convención                      | Ejemplo                                  |
+| ----------------------- | ------------------------------- | ---------------------------------------- |
+| Componentes React       | PascalCase                      | `ScanForm`, `ResultsDashboard`           |
+| Hooks                   | `use` + camelCase               | `useScan`, `useIsMobile`                 |
+| Interfaces              | PascalCase                      | `ScanResults`, `SecurityScore`           |
+| Types simples           | PascalCase                      | `Grade`, `RiskLevel`                     |
+| Funciones de utilidad   | camelCase                       | `startScan()`, `validateTarget()`        |
+| Archivos de componentes | `kebab-case.tsx`                | `scan-form.tsx`, `results-dashboard.tsx` |
+| Archivos de páginas     | `page.tsx` dentro de directorio | `app/scanner/page.tsx`                   |
+| Variables de entorno    | `NEXT_PUBLIC_*` (públicas)      | `NEXT_PUBLIC_API_URL`                    |
 
 ---
 
@@ -1471,6 +1513,6 @@ USUARIO
 
 ---
 
-*Documento generado a partir de la inspección directa del código fuente de PentaWark v3.0.*  
-*Árbol de archivos verificado contra el contenido real de SecureScan-main/.*  
-*PentaWark — Cybersecurity · Ethical Hacking · Digital Intelligence*
+_Documento generado a partir de la inspección directa del código fuente de PentaWark._  
+_Árbol de archivos verificado contra el contenido real de pentawark-main/._  
+_PentaWark — Cybersecurity · Ethical Hacking · Digital Intelligence_

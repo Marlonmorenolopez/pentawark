@@ -17,10 +17,11 @@ logger = logging.getLogger(__name__)
 
 # Directorio de reportes
 REPORTS_DIR = os.environ.get(
-    'REPORTS_DIR',
-    os.path.join(os.path.dirname(__file__), '..', 'reports'),
+    "REPORTS_DIR",
+    os.path.join(os.path.dirname(__file__), "..", "reports"),
 )
 os.makedirs(REPORTS_DIR, exist_ok=True)
+
 
 def _sim_badge(item: Dict[str, Any]) -> str:
     """
@@ -39,29 +40,30 @@ def _sim_badge(item: Dict[str, Any]) -> str:
     frontend (components/results-dashboard.tsx) para tecnologías/exploits,
     cada fila simulada ahora se marca explícitamente en el reporte.
     """
-    if not isinstance(item, dict) or not item.get('simulated'):
-        return ''
+    if not isinstance(item, dict) or not item.get("simulated"):
+        return ""
     return '<span class="badge badge-simulated">SIMULADO</span>'
 
 
 def _has_simulated(*collections) -> bool:
     """True si alguna colección de hallazgos contiene al menos un item simulado."""
     for coll in collections:
-        for item in (coll or []):
-            if isinstance(item, dict) and item.get('simulated'):
+        for item in coll or []:
+            if isinstance(item, dict) and item.get("simulated"):
                 return True
     return False
 
 
 def _render_recommendations(recommendations, sanitize_fn):
     def get_icon(r):
-        if 'URGENT' in r:
-            return '🔴'
-        elif 'HIGH' in r:
-            return '🟠'
-        elif 'MEDIUM' in r:
-            return '🟡'
-        return 'ℹ️'
+        if "URGENT" in r:
+            return "🔴"
+        elif "HIGH" in r:
+            return "🟠"
+        elif "MEDIUM" in r:
+            return "🟡"
+        return "ℹ️"
+
     items = []
     for r in recommendations:
         icon = get_icon(r)
@@ -70,7 +72,7 @@ def _render_recommendations(recommendations, sanitize_fn):
             f'<div class="recommendation">'
             f'<span class="recommendation-icon">{icon}</span>'
             f'<span class="recommendation-text">{text}</span>'
-            f'</div>'
+            f"</div>"
         )
     return "\n".join(items)
 
@@ -78,34 +80,77 @@ def _render_recommendations(recommendations, sanitize_fn):
 def _render_vulnerabilities(vulnerabilities, sanitize_fn, t=None):
     if not vulnerabilities:
         return '<div class="empty-state">No se detectaron vulnerabilidades</div>'
-    items = []
+    # FIX (auditoria pentesting, B1): ZAP reporta una alerta POR CADA URL
+    # donde aparece el mismo problema. Antes cada URL generaba su propia
+    # tarjeta identica repetida en el reporte. Ahora se agrupan por
+    # (nombre, severidad) en una sola tarjeta con el conteo de URLs
+    # afectadas y una lista desplegable -- el score NO se toca aqui.
+    groups = {}
+    order = []
     for v in vulnerabilities:
-        severity = v.get('severity', 'info')
-        name = sanitize_fn(v.get('name', 'Unknown'))
-        desc = sanitize_fn(v.get('description', 'No description available'))
+        key = (v.get("name", "Unknown"), v.get("severity", "info"))
+        if key not in groups:
+            groups[key] = {"first": v, "urls": [], "count": 0}
+            order.append(key)
+        groups[key]["count"] += 1
+        url = v.get("url", "")
+        if url and url not in groups[key]["urls"]:
+            groups[key]["urls"].append(url)
+
+    items = []
+    for key in order:
+        g = groups[key]
+        v = g["first"]
+        severity = v.get("severity", "info")
+        name = sanitize_fn(v.get("name", "Unknown"))
+        desc = sanitize_fn(v.get("description", "No description available"))
         cwe = (
-            f"<div class='vuln-meta'>"
-            f"<span class='badge badge-info'>CWE-{sanitize_fn(v.get('cweid'))}</span>"
-            f"</div>"
-        ) if v.get('cweid') else ''
-        solution_label = t('report.solution') if t else 'Solution'
+            (
+                f"<div class='vuln-meta'>"
+                f"<span class='badge badge-info'>CWE-{sanitize_fn(v.get('cweid'))}</span>"
+                f"</div>"
+            )
+            if v.get("cweid")
+            else ""
+        )
+        solution_label = t("report.solution") if t else "Solution"
         sol = (
-            f"<div class='vuln-solution'>"
-            f"<strong>{solution_label}:</strong> {sanitize_fn(v.get('solution'))}"
-            f"</div>"
-        ) if v.get('solution') else ''
+            (
+                f"<div class='vuln-solution'>"
+                f"<strong>{solution_label}:</strong> {sanitize_fn(v.get('solution'))}"
+                f"</div>"
+            )
+            if v.get("solution")
+            else ""
+        )
+        count_badge = (
+            f"<span class='badge badge-outline'>{g['count']} URL(s) afectada(s)</span>"
+            if g["count"] > 1
+            else ""
+        )
+        urls_html = ""
+        if g["count"] > 1:
+            shown = g["urls"][:5]
+            restantes = g["count"] - len(shown)
+            urls_list = "".join(f"<li>{sanitize_fn(u)}</li>" for u in shown)
+            more_html = f"<li>... y {restantes} mas</li>" if restantes > 0 else ""
+            urls_html = (
+                f"<details class='vuln-urls'><summary>Ver URLs afectadas</summary>"
+                f"<ul>{urls_list}{more_html}</ul></details>"
+            )
         items.append(
             f'<div class="vuln-item {severity}">'
             f'<div class="vuln-header">'
             f'<div class="vuln-title">{name}</div>'
             f'<span class="badge badge-{severity}">{severity.upper()}</span>'
-            f'{_sim_badge(v)}'
-            f'</div>'
+            f"{count_badge}"
+            f"{_sim_badge(v)}"
+            f"</div>"
             f'<div class="vuln-desc">{desc}</div>'
-            f'{cwe}{sol}'
-            f'</div>'
+            f"{cwe}{sol}{urls_html}"
+            f"</div>"
         )
-    return '<div class="vuln-list">' + "\n".join(items) + '</div>'
+    return '<div class="vuln-list">' + "\n".join(items) + "</div>"
 
 
 def _render_technologies(technologies, sanitize_fn):
@@ -114,20 +159,18 @@ def _render_technologies(technologies, sanitize_fn):
     rows = []
     for tech in technologies:
         rows.append(
-            f'<tr>'
+            f"<tr>"
             f'<td><strong>{sanitize_fn(tech.get("name", "-"))}</strong> {_sim_badge(tech)}</td>'
             f'<td>{sanitize_fn(tech.get("version", "-"))}</td>'
             f'<td><span class="badge badge-info">{sanitize_fn(tech.get("category", "-"))}</span></td>'
             f'<td>{tech.get("confidence", "-")}%</td>'
-            f'</tr>'
+            f"</tr>"
         )
     return (
         '<div class="table-container">'
-        '<table><thead><tr>'
-        '<th>Tecnología</th><th>Versión</th><th>Categoría</th><th>Confianza</th>'
-        '</tr></thead><tbody>'
-        + "\n".join(rows) +
-        '</tbody></table></div>'
+        "<table><thead><tr>"
+        "<th>Tecnología</th><th>Versión</th><th>Categoría</th><th>Confianza</th>"
+        "</tr></thead><tbody>" + "\n".join(rows) + "</tbody></table></div>"
     )
 
 
@@ -137,44 +180,40 @@ def _render_ports(ports, sanitize_fn):
     rows = []
     for p in ports:
         rows.append(
-            f'<tr>'
+            f"<tr>"
             f'<td><code>{p.get("port", "-")}</code> {_sim_badge(p)}</td>'
             f'<td><span class="badge badge-low">{sanitize_fn(p.get("state", "-"))}</span></td>'
             f'<td>{sanitize_fn(p.get("service", "-"))}</td>'
             f'<td>{sanitize_fn(p.get("product", "-"))}</td>'
             f'<td>{sanitize_fn(p.get("version", "-"))}</td>'
-            f'</tr>'
+            f"</tr>"
         )
     return (
         '<div class="table-container">'
-        '<table><thead><tr>'
-        '<th>Puerto</th><th>Estado</th><th>Servicio</th><th>Producto</th><th>Versión</th>'
-        '</tr></thead><tbody>'
-        + "\n".join(rows) +
-        '</tbody></table></div>'
+        "<table><thead><tr>"
+        "<th>Puerto</th><th>Estado</th><th>Servicio</th><th>Producto</th><th>Versión</th>"
+        "</tr></thead><tbody>" + "\n".join(rows) + "</tbody></table></div>"
     )
 
 
 def _render_directories(directories, sanitize_fn):
     if not directories:
-        return ''
+        return ""
     rows = []
     for d in directories:
         rows.append(
-            f'<tr>'
+            f"<tr>"
             f'<td><code>{sanitize_fn(d.get("path", "-"))}</code> {_sim_badge(d)}</td>'
             f'<td><span class="badge badge-{d.get("type", "info")}">{d.get("status", "-")}</span></td>'
             f'<td>{d.get("size", 0)} bytes</td>'
             f'<td>{sanitize_fn(d.get("type", "-"))}</td>'
-            f'</tr>'
+            f"</tr>"
         )
     return (
         '<div class="table-container">'
-        '<table><thead><tr>'
-        '<th>Ruta</th><th>Estado</th><th>Tamaño</th><th>Tipo</th>'
-        '</tr></thead><tbody>'
-        + "\n".join(rows) +
-        '</tbody></table></div>'
+        "<table><thead><tr>"
+        "<th>Ruta</th><th>Estado</th><th>Tamaño</th><th>Tipo</th>"
+        "</tr></thead><tbody>" + "\n".join(rows) + "</tbody></table></div>"
     )
 
 
@@ -185,17 +224,20 @@ def _render_exploits(exploits, sanitize_fn):
     for e in exploits:
         sev_badge = (
             f"<span class='badge badge-{e.get('severity', 'info')}'>{e.get('severity', '-').upper()}</span>"
-            if e.get('severity') else ''
+            if e.get("severity")
+            else ""
         )
         matched = (
             f"<div class='vuln-desc'>Relacionado con: {sanitize_fn(e.get('matchedTerm', ''))}</div>"
-            if e.get('matchedTerm') else ''
+            if e.get("matchedTerm")
+            else ""
         )
         exploit_link = (
             f"<div style='margin-top: 0.5rem;'>"
             f"<a href='{sanitize_fn(e.get('exploit_url', '#'))}' target='_blank' "
             f"style='color: var(--primary-light);'>Ver en Exploit-DB →</a></div>"
-            if e.get('exploit_url') else ''
+            if e.get("exploit_url")
+            else ""
         )
         items.append(
             f'<div class="vuln-item">'
@@ -204,70 +246,76 @@ def _render_exploits(exploits, sanitize_fn):
             f'<div style="display: flex; gap: 0.5rem;">'
             f'<span class="badge badge-critical">EDB-{sanitize_fn(e.get("id", "-"))}</span>'
             f'<span class="badge badge-info">{sanitize_fn(e.get("type", "-"))}</span>'
-            f'{_sim_badge(e)}'
-            f'</div></div>'
+            f"{_sim_badge(e)}"
+            f"</div></div>"
             f'<div class="vuln-meta">'
             f'<span class="badge badge-info">{sanitize_fn(e.get("platform", "-"))}</span>'
             f'<span class="badge badge-info">CVSS: {e.get("cvss", "-")}</span>'
-            f'{sev_badge}'
-            f'</div>'
-            f'{matched}{exploit_link}'
-            f'</div>'
+            f"{sev_badge}"
+            f"</div>"
+            f"{matched}{exploit_link}"
+            f"</div>"
         )
-    return '<div class="vuln-list">' + "\n".join(items) + '</div>'
+    return '<div class="vuln-list">' + "\n".join(items) + "</div>"
 
 
 def _render_metasploit(metasploit_findings, sanitize_fn, t=None):
     if not metasploit_findings:
-        return ''
+        return ""
     items = []
     for m in metasploit_findings:
         cvss_badge = (
             f"<span class='badge badge-info'>CVSS {m.get('cvss', 0)}</span>"
-            if m.get('cvss') else ''
+            if m.get("cvss")
+            else ""
         )
         port_badge = (
             f"<span class='badge badge-info'>:{m.get('port')}/{m.get('protocol', 'tcp')}</span>"
-            if m.get('port') else ''
+            if m.get("port")
+            else ""
         )
         desc_block = (
             f"<div class='vuln-desc'>{sanitize_fn(m.get('description', ''))}</div>"
-            if m.get('description') else ''
+            if m.get("description")
+            else ""
         )
         err_block = (
             f"<div class='vuln-desc' style='color:#ef4444;font-family:monospace;font-size:0.75rem'>"
             f"Error: {sanitize_fn(m.get('error', ''))}</div>"
-            if m.get('error') else ''
+            if m.get("error")
+            else ""
         )
-        sev = sanitize_fn(m.get('severity', 'info'))
+        sev = sanitize_fn(m.get("severity", "info"))
         items.append(
             f'<div class="vuln-item">'
             f'<div class="vuln-header">'
             f'<div class="vuln-title">{sanitize_fn(m.get("title", "MSF Finding"))}</div>'
             f'<div style="display: flex; gap: 0.5rem;">'
             f'<span class="badge badge-{m.get("severity", "info")}">{sev.upper()}</span>'
-            f'{cvss_badge}'
-            f'{_sim_badge(m)}'
-            f'</div></div>'
+            f"{cvss_badge}"
+            f"{_sim_badge(m)}"
+            f"</div></div>"
             f'<div class="vuln-meta">'
             f'<span class="badge badge-info" style="font-family:monospace;font-size:0.7rem">'
             f'{sanitize_fn(m.get("module", "-"))}</span>'
-            f'{port_badge}'
-            f'</div>'
-            f'{desc_block}{err_block}'
-            f'</div>'
+            f"{port_badge}"
+            f"</div>"
+            f"{desc_block}{err_block}"
+            f"</div>"
         )
     msf_count = len(metasploit_findings)
-    msf_label = t('report.metasploitFindings') if t else 'Metasploit Findings'
+    msf_label = t("report.metasploitFindings") if t else "Metasploit Findings"
     return (
         f'<div class="card">'
-        f'<h2>🎯 {msf_label} ({msf_count})</h2>'
-        f'<div class="vuln-list">' + "\n".join(items) + '</div>'
-        f'</div>'
+        f"<h2>🎯 {msf_label} ({msf_count})</h2>"
+        f'<div class="vuln-list">' + "\n".join(items) + "</div>"
+        f"</div>"
     )
 
 
-def generate_report(scan: Dict[str, Any], format_type: str = 'html', locale: str = 'es') -> Optional[str]:
+def generate_report(
+    scan: Dict[str, Any], format_type: str = "html", locale: str = "es"
+) -> Optional[str]:
     """
     Generate a security report from scan results
 
@@ -280,42 +328,46 @@ def generate_report(scan: Dict[str, Any], format_type: str = 'html', locale: str
         Path to generated report file or None if failed
     """
     try:
-        if not scan or 'id' not in scan:
+        if not scan or "id" not in scan:
             logger.error("Invalid scan data provided")
             return None
 
         format_type = format_type.lower().strip()
-        scan_type   = _detect_scan_family(scan)
+        scan_type = _detect_scan_family(scan)
 
         # json es 100% genérico (vuelca el dict completo) — sirve para
         # cualquier scan_type sin cambios. html/pdf/csv sí dependen de la
         # forma de los datos, así que se despachan por familia de scan.
-        if format_type == 'json':
+        if format_type == "json":
             return generate_json_report(scan)
 
-        if scan_type == 'code':
+        if scan_type == "code":
             generators = {
-                'html': lambda s: generate_code_scan_html_report(s, locale),
-                'pdf':  lambda s: generate_pdf_report(s, locale, html_generator=generate_code_scan_html_report),
-                'csv':  lambda s: generate_code_scan_csv_report(s),
+                "html": lambda s: generate_code_scan_html_report(s, locale),
+                "pdf": lambda s: generate_pdf_report(
+                    s, locale, html_generator=generate_code_scan_html_report
+                ),
+                "csv": lambda s: generate_code_scan_csv_report(s),
             }
-        elif scan_type == 'osint':
+        elif scan_type == "osint":
             generators = {
-                'html': lambda s: generate_osint_html_report(s, locale),
-                'pdf':  lambda s: generate_pdf_report(s, locale, html_generator=generate_osint_html_report),
-                'csv':  lambda s: generate_osint_csv_report(s),
+                "html": lambda s: generate_osint_html_report(s, locale),
+                "pdf": lambda s: generate_pdf_report(
+                    s, locale, html_generator=generate_osint_html_report
+                ),
+                "csv": lambda s: generate_osint_csv_report(s),
             }
         else:
             # Comportamiento original (web scan) — sin cambios.
             generators = {
-                'html': lambda s: generate_html_report(s, locale),
-                'csv':  lambda s: generate_csv_report(s),
-                'pdf':  lambda s: generate_pdf_report(s, locale),
+                "html": lambda s: generate_html_report(s, locale),
+                "csv": lambda s: generate_csv_report(s),
+                "pdf": lambda s: generate_pdf_report(s, locale),
             }
 
         if format_type not in generators:
             logger.warning(f"Unknown format '{format_type}', defaulting to HTML")
-            format_type = 'html'
+            format_type = "html"
 
         return generators[format_type](scan)
 
@@ -332,15 +384,15 @@ def _detect_scan_family(scan: Dict[str, Any]) -> str:
 
     Devuelve: 'web' | 'code' | 'osint'
     """
-    scan_type = (scan.get('scan_type') or '').strip()
-    if scan_type == 'code':
-        return 'code'
-    if scan_type.startswith('osint'):
-        return 'osint'
-    return 'web'
+    scan_type = (scan.get("scan_type") or "").strip()
+    if scan_type == "code":
+        return "code"
+    if scan_type.startswith("osint"):
+        return "osint"
+    return "web"
 
 
-def generate_code_scan_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
+def generate_code_scan_html_report(scan: Dict[str, Any], locale: str = "es") -> str:
     """
     Reporte HTML para Code Scan (Semgrep, Gitleaks, TruffleHog, Trivy,
     Dependency-Check, backdoors). Reutiliza sanitize_html/get_grade_class
@@ -352,12 +404,12 @@ def generate_code_scan_html_report(scan: Dict[str, Any], locale: str = 'es') -> 
     sec = lambda k, **kw: t(k, **kw)
 
     def badge(sev: str) -> str:
-        sev = (sev or 'info').lower()
+        sev = (sev or "info").lower()
         return f'<span class="badge badge-{sev}">{sev.upper()}</span>'
 
     def render_findings(findings: List[dict], title: str) -> str:
         if not findings:
-            return ''
+            return ""
         rows = []
         for f in findings:
             rows.append(
@@ -365,31 +417,45 @@ def generate_code_scan_html_report(scan: Dict[str, Any], locale: str = 'es') -> 
                 f'<div class="vuln-header"><div class="vuln-title">{sanitize_html(f.get("rule") or f.get("title") or f.get("description") or "Finding")}</div>'
                 f'{badge(f.get("severity"))}</div>'
                 f'<div class="vuln-desc">{sanitize_html(f.get("description") or f.get("message") or "")}</div>'
-                + (f'<div class="vuln-meta">{sanitize_html(f.get("file"))}:{sanitize_html(f.get("line", ""))}</div>' if f.get('file') else '')
-                + (f'<div class="vuln-meta">CVE: {sanitize_html(f.get("cve"))}</div>' if f.get('cve') else '')
-                + '</div>'
+                + (
+                    f'<div class="vuln-meta">{sanitize_html(f.get("file"))}:{sanitize_html(f.get("line", ""))}</div>'
+                    if f.get("file")
+                    else ""
+                )
+                + (
+                    f'<div class="vuln-meta">CVE: {sanitize_html(f.get("cve"))}</div>'
+                    if f.get("cve")
+                    else ""
+                )
+                + "</div>"
             )
-        return f'<h3>{sanitize_html(title)} ({len(findings)})</h3><div class="vuln-list">' + ''.join(rows) + '</div>'
+        return (
+            f'<h3>{sanitize_html(title)} ({len(findings)})</h3><div class="vuln-list">'
+            + "".join(rows)
+            + "</div>"
+        )
 
     sections = []
-    gl = scan.get('gitleaks') or {}
-    sections.append(render_findings(gl.get('findings', []), 'Gitleaks — Secretos'))
-    th = scan.get('trufflehog') or {}
-    sections.append(render_findings(th.get('findings', []), 'TruffleHog — Secretos'))
-    bd = scan.get('backdoors') or {}
-    sections.append(render_findings(bd.get('findings', []), 'Backdoors'))
-    sg = scan.get('semgrep') or {}
-    sections.append(render_findings(sg.get('findings', []), 'Semgrep — Análisis Estático'))
-    tv = scan.get('trivy') or {}
-    sections.append(render_findings(tv.get('findings', []), 'Trivy'))
-    dc = scan.get('dependency_check') or {}
-    sections.append(render_findings(dc.get('findings', []), 'OWASP Dependency-Check'))
+    gl = scan.get("gitleaks") or {}
+    sections.append(render_findings(gl.get("findings", []), "Gitleaks — Secretos"))
+    th = scan.get("trufflehog") or {}
+    sections.append(render_findings(th.get("findings", []), "TruffleHog — Secretos"))
+    bd = scan.get("backdoors") or {}
+    sections.append(render_findings(bd.get("findings", []), "Backdoors"))
+    sg = scan.get("semgrep") or {}
+    sections.append(
+        render_findings(sg.get("findings", []), "Semgrep — Análisis Estático")
+    )
+    tv = scan.get("trivy") or {}
+    sections.append(render_findings(tv.get("findings", []), "Trivy"))
+    dc = scan.get("dependency_check") or {}
+    sections.append(render_findings(dc.get("findings", []), "OWASP Dependency-Check"))
     # Material criptográfico: solo metadatos/hallazgos públicos. Los parámetros privados NUNCA van a informes.
-    ck = scan.get('crypto_keys') or {}
-    sections.append(render_findings(ck.get('findings', []), 'Material criptográfico'))
+    ck = scan.get("crypto_keys") or {}
+    sections.append(render_findings(ck.get("findings", []), "Material criptográfico"))
 
-    summary = scan.get('summary') or {}
-    generated_at = datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')
+    summary = scan.get("summary") or {}
+    generated_at = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
 
     html_doc = f"""<!DOCTYPE html>
 <html lang="{locale}"><head><meta charset="utf-8">
@@ -421,77 +487,114 @@ h1 {{ color:#38bdf8; }} h3 {{ color:#94a3b8; margin-top:28px; }}
 {''.join(s for s in sections if s)}
 </body></html>"""
 
-    filename = f"code-report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.html"
+    filename = (
+        f"code-report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.html"
+    )
     filepath = os.path.join(REPORTS_DIR, filename)
-    with open(filepath, 'w', encoding='utf-8') as f:
+    with open(filepath, "w", encoding="utf-8") as f:
         f.write(html_doc)
     return filepath
 
 
 def generate_code_scan_csv_report(scan: Dict[str, Any]) -> str:
     """CSV con todos los hallazgos de code scan (una fila por hallazgo)."""
-    filename = f"code-report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.csv"
+    filename = (
+        f"code-report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.csv"
+    )
     filepath = os.path.join(REPORTS_DIR, filename)
-    tools = ('gitleaks', 'trufflehog', 'backdoors', 'semgrep', 'trivy', 'dependency_check', 'crypto_keys')
-    with open(filepath, 'w', newline='', encoding='utf-8') as f:
+    tools = (
+        "gitleaks",
+        "trufflehog",
+        "backdoors",
+        "semgrep",
+        "trivy",
+        "dependency_check",
+        "crypto_keys",
+    )
+    with open(filepath, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(['Tool', 'Rule/Title', 'Severity', 'File', 'Line', 'CVE', 'Description', 'Scan ID', 'Source'])
+        writer.writerow(
+            [
+                "Tool",
+                "Rule/Title",
+                "Severity",
+                "File",
+                "Line",
+                "CVE",
+                "Description",
+                "Scan ID",
+                "Source",
+            ]
+        )
         for tool in tools:
             section = scan.get(tool) or {}
-            for finding in section.get('findings', []):
-                writer.writerow([
-                    tool,
-                    finding.get('rule') or finding.get('title') or '',
-                    finding.get('severity', ''),
-                    finding.get('file', ''),
-                    finding.get('line', ''),
-                    finding.get('cve', ''),
-                    finding.get('description') or finding.get('message') or '',
-                    scan.get('id', ''),
-                    scan.get('source', ''),
-                ])
+            for finding in section.get("findings", []):
+                writer.writerow(
+                    [
+                        tool,
+                        finding.get("rule") or finding.get("title") or "",
+                        finding.get("severity", ""),
+                        finding.get("file", ""),
+                        finding.get("line", ""),
+                        finding.get("cve", ""),
+                        finding.get("description") or finding.get("message") or "",
+                        scan.get("id", ""),
+                        scan.get("source", ""),
+                    ]
+                )
     return filepath
 
 
-def generate_osint_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
+def generate_osint_html_report(scan: Dict[str, Any], locale: str = "es") -> str:
     """
     Reporte HTML para resultados OSINT: breach-check (XposedOrNot),
     username search (rápida y profunda/Sherlock) y theHarvester.
     Detecta qué sub-tipo es por las claves presentes en el scan.
     """
-    generated_at = datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')
+    generated_at = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
     body_parts = []
 
-    if 'breaches' in scan or scan.get('scan_type') == 'osint-breach':
-        breaches = scan.get('breaches') or []
-        rows = ''.join(
-            f'<div class="item"><strong>{sanitize_html(b.get("name") or b.get("source", "Breach"))}</strong>'
-            f'<div class="meta">{sanitize_html(b.get("date", ""))} — {sanitize_html(b.get("description", ""))}</div></div>'
-            for b in breaches
-        ) or '<div class="empty">Sin brechas conocidas para este objetivo.</div>'
-        body_parts.append(f"<h2>Verificación de brecha de datos — {sanitize_html(scan.get('email', ''))}</h2>{rows}")
+    if "breaches" in scan or scan.get("scan_type") == "osint-breach":
+        breaches = scan.get("breaches") or []
+        rows = (
+            "".join(
+                f'<div class="item"><strong>{sanitize_html(b.get("name") or b.get("source", "Breach"))}</strong>'
+                f'<div class="meta">{sanitize_html(b.get("date", ""))} — {sanitize_html(b.get("description", ""))}</div></div>'
+                for b in breaches
+            )
+            or '<div class="empty">Sin brechas conocidas para este objetivo.</div>'
+        )
+        body_parts.append(
+            f"<h2>Verificación de brecha de datos — {sanitize_html(scan.get('email', ''))}</h2>{rows}"
+        )
 
-    if 'found' in scan and 'unknown_sites' in scan:
-        found = scan.get('found') or []
-        rows = ''.join(
-            f'<div class="item"><a href="{sanitize_html(r.get("url",""))}">{sanitize_html(r.get("site") or r.get("url",""))}</a></div>'
-            for r in found
-        ) or '<div class="empty">No se encontraron coincidencias.</div>'
+    if "found" in scan and "unknown_sites" in scan:
+        found = scan.get("found") or []
+        rows = (
+            "".join(
+                f'<div class="item"><a href="{sanitize_html(r.get("url",""))}">{sanitize_html(r.get("site") or r.get("url",""))}</a></div>'
+                for r in found
+            )
+            or '<div class="empty">No se encontraron coincidencias.</div>'
+        )
         body_parts.append(
             f"<h2>Búsqueda de username — {sanitize_html(scan.get('username', ''))}</h2>"
             f"<div class='meta'>Sitios verificados: {scan.get('checked_count', len(scan.get('unknown_sites', [])) + len(found))}</div>{rows}"
         )
 
-    if 'emails' in scan or 'hosts' in scan or 'sources_used' in scan:
-        emails = scan.get('emails') or []
-        hosts  = scan.get('hosts') or []
-        ips    = scan.get('ips') or []
+    if "emails" in scan or "hosts" in scan or "sources_used" in scan:
+        emails = scan.get("emails") or []
+        hosts = scan.get("hosts") or []
+        ips = scan.get("ips") or []
         body_parts.append(
             f"<h2>theHarvester — {sanitize_html(scan.get('domain', ''))}</h2>"
             f"<div class='meta'>Fuentes: {sanitize_html(', '.join(scan.get('sources_used') or []))}</div>"
-            f"<h3>Correos ({len(emails)})</h3>" + ''.join(f'<div class="item">{sanitize_html(e)}</div>' for e in emails)
-            + f"<h3>Hosts ({len(hosts)})</h3>" + ''.join(f'<div class="item">{sanitize_html(h)}</div>' for h in hosts)
-            + f"<h3>IPs ({len(ips)})</h3>" + ''.join(f'<div class="item">{sanitize_html(i)}</div>' for i in ips)
+            f"<h3>Correos ({len(emails)})</h3>"
+            + "".join(f'<div class="item">{sanitize_html(e)}</div>' for e in emails)
+            + f"<h3>Hosts ({len(hosts)})</h3>"
+            + "".join(f'<div class="item">{sanitize_html(h)}</div>' for h in hosts)
+            + f"<h3>IPs ({len(ips)})</h3>"
+            + "".join(f'<div class="item">{sanitize_html(i)}</div>' for i in ips)
         )
 
     if not body_parts:
@@ -513,36 +616,40 @@ a {{ color:#38bdf8; }}
 {''.join(body_parts)}
 </body></html>"""
 
-    filename = f"osint-report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.html"
+    filename = (
+        f"osint-report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.html"
+    )
     filepath = os.path.join(REPORTS_DIR, filename)
-    with open(filepath, 'w', encoding='utf-8') as f:
+    with open(filepath, "w", encoding="utf-8") as f:
         f.write(html_doc)
     return filepath
 
 
 def generate_osint_csv_report(scan: Dict[str, Any]) -> str:
-    filename = f"osint-report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.csv"
+    filename = (
+        f"osint-report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.csv"
+    )
     filepath = os.path.join(REPORTS_DIR, filename)
-    with open(filepath, 'w', newline='', encoding='utf-8') as f:
+    with open(filepath, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(['Type', 'Value', 'Extra'])
-        for b in (scan.get('breaches') or []):
-            writer.writerow(['breach', b.get('name', ''), b.get('date', '')])
-        for r in (scan.get('found') or []):
-            writer.writerow(['username_match', r.get('site', ''), r.get('url', '')])
-        for e in (scan.get('emails') or []):
-            writer.writerow(['email', e, ''])
-        for h in (scan.get('hosts') or []):
-            writer.writerow(['host', h, ''])
-        for i in (scan.get('ips') or []):
-            writer.writerow(['ip', i, ''])
+        writer.writerow(["Type", "Value", "Extra"])
+        for b in scan.get("breaches") or []:
+            writer.writerow(["breach", b.get("name", ""), b.get("date", "")])
+        for r in scan.get("found") or []:
+            writer.writerow(["username_match", r.get("site", ""), r.get("url", "")])
+        for e in scan.get("emails") or []:
+            writer.writerow(["email", e, ""])
+        for h in scan.get("hosts") or []:
+            writer.writerow(["host", h, ""])
+        for i in scan.get("ips") or []:
+            writer.writerow(["ip", i, ""])
     return filepath
 
 
 def sanitize_html(text: Any) -> str:
     """Sanitize text for HTML output to prevent XSS"""
     if text is None:
-        return ''
+        return ""
     text = str(text)
     return html.escape(text, quote=True)
 
@@ -550,46 +657,53 @@ def sanitize_html(text: Any) -> str:
 def get_grade_class(grade: str) -> str:
     """Get CSS class for grade"""
     grade_map = {
-        'A+': 'a', 'A': 'a', 'A-': 'a',
-        'B+': 'b', 'B': 'b', 'B-': 'b',
-        'C+': 'c', 'C': 'c', 'C-': 'c',
-        'D+': 'd', 'D': 'd',
-        'F': 'f'
+        "A+": "a",
+        "A": "a",
+        "A-": "a",
+        "B+": "b",
+        "B": "b",
+        "B-": "b",
+        "C+": "c",
+        "C": "c",
+        "C-": "c",
+        "D+": "d",
+        "D": "d",
+        "F": "f",
     }
-    return grade_map.get(grade, 'f')
+    return grade_map.get(grade, "f")
 
 
-def generate_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
+def generate_html_report(scan: Dict[str, Any], locale: str = "es") -> str:
     """
     Generate premium enterprise-grade HTML/PDF security report.
     Design: dark SOC aesthetic using absolute hex colors (wkhtmltopdf compatible).
     """
     t = get_t(locale)
-    scan_id = sanitize_html(scan['id'])
-    target = sanitize_html(scan.get('target', 'Unknown'))
-    status = sanitize_html(scan.get('status', 'unknown'))
-    start_time = sanitize_html(scan.get('startTime', 'N/A'))
-    end_time = sanitize_html(scan.get('endTime', 'N/A'))
+    scan_id = sanitize_html(scan["id"])
+    target = sanitize_html(scan.get("target", "Unknown"))
+    status = sanitize_html(scan.get("status", "unknown"))
+    start_time = sanitize_html(scan.get("startTime", "N/A"))
+    end_time = sanitize_html(scan.get("endTime", "N/A"))
 
-    score = scan.get('score', {})
-    grade = score.get('grade', 'F')
-    total_score = score.get('total', 0)
-    breakdown = score.get('breakdown', {})
+    score = scan.get("score", {})
+    grade = score.get("grade", "F")
+    total_score = score.get("total", 0)
+    breakdown = score.get("breakdown", {})
 
-    vulnerabilities = scan.get('vulnerabilities', [])
-    technologies = scan.get('technologies', [])
-    ports = scan.get('ports', [])
-    directories = scan.get('directories', [])
-    exploits = scan.get('exploits', [])
-    metasploit_findings = scan.get('metasploit', [])
-    recommendations = score.get('recommendations', [])
+    vulnerabilities = scan.get("vulnerabilities", [])
+    technologies = scan.get("technologies", [])
+    ports = scan.get("ports", [])
+    directories = scan.get("directories", [])
+    exploits = scan.get("exploits", [])
+    metasploit_findings = scan.get("metasploit", [])
+    recommendations = score.get("recommendations", [])
 
     # Duration
     duration_str = "N/A"
-    if start_time != 'N/A' and end_time != 'N/A':
+    if start_time != "N/A" and end_time != "N/A":
         try:
-            start = datetime.fromisoformat(start_time.replace('Z', '+00:00'))
-            end = datetime.fromisoformat(end_time.replace('Z', '+00:00'))
+            start = datetime.fromisoformat(start_time.replace("Z", "+00:00"))
+            end = datetime.fromisoformat(end_time.replace("Z", "+00:00"))
             duration = (end - start).total_seconds()
             duration_str = f"{int(duration // 60)}m {int(duration % 60)}s"
         except Exception:
@@ -597,65 +711,78 @@ def generate_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
 
     # Score color — absolute hex for wkhtmltopdf
     if total_score >= 80:
-        score_color = '#00e5a0'
+        score_color = "#00e5a0"
     elif total_score >= 60:
-        score_color = '#3b9fff'
+        score_color = "#3b9fff"
     elif total_score >= 40:
-        score_color = '#ffb800'
+        score_color = "#ffb800"
     else:
-        score_color = '#ff3b3b'
+        score_color = "#ff3b3b"
 
-    status_color = '#00e5a0' if status == 'completed' else '#ffb800'
+    status_color = "#00e5a0" if status == "completed" else "#ffb800"
 
     # Grade badge colors
     grade_colors = {
-        'A+': '#00e5a0', 'A': '#00e5a0', 'A-': '#00e5a0',
-        'B+': '#3b9fff', 'B': '#3b9fff', 'B-': '#3b9fff',
-        'C+': '#ffb800', 'C': '#ffb800', 'C-': '#ffb800',
-        'D+': '#ff6b2b', 'D': '#ff6b2b',
-        'F': '#ff3b3b',
+        "A+": "#00e5a0",
+        "A": "#00e5a0",
+        "A-": "#00e5a0",
+        "B+": "#3b9fff",
+        "B": "#3b9fff",
+        "B-": "#3b9fff",
+        "C+": "#ffb800",
+        "C": "#ffb800",
+        "C-": "#ffb800",
+        "D+": "#ff6b2b",
+        "D": "#ff6b2b",
+        "F": "#ff3b3b",
     }
-    grade_color = grade_colors.get(grade, '#ff3b3b')
+    grade_color = grade_colors.get(grade, "#ff3b3b")
 
     # Severity bar widths (out of total)
-    total_vulns = max(1, sum([
-        breakdown.get('critical', 0),
-        breakdown.get('high', 0),
-        breakdown.get('medium', 0),
-        breakdown.get('low', 0),
-    ]))
+    total_vulns = max(
+        1,
+        sum(
+            [
+                breakdown.get("critical", 0),
+                breakdown.get("high", 0),
+                breakdown.get("medium", 0),
+                breakdown.get("low", 0),
+            ]
+        ),
+    )
+
     def pct(key):
         return round((breakdown.get(key, 0) / total_vulns) * 100)
 
     # Sections
-    rec_html = ''
+    rec_html = ""
     if recommendations:
-        items_html = ''.join(
+        items_html = "".join(
             f'<div style="display:flex;align-items:flex-start;gap:10px;padding:10px;'
             f'background:#12192a;border-radius:8px;margin-bottom:8px;">'
             f'<span style="font-size:18px;flex-shrink:0;">{"🔴" if "URGENT" in r else "🟠" if "HIGH" in r else "🟡"}</span>'
             f'<span style="font-size:13px;color:#c8d8f0;line-height:1.5;">{sanitize_html(r)}</span></div>'
             for r in recommendations[:5]
         )
-        rec_html = f'''
+        rec_html = f"""
         <div class="card">
             <div class="card-header">
                 <span class="card-icon">💡</span>
                 <h2>{t("report.recommendations")}</h2>
             </div>
             {items_html}
-        </div>'''
+        </div>"""
 
-    dir_html = ''
+    dir_html = ""
     if directories:
-        rows = ''.join(
+        rows = "".join(
             f'<tr><td><code>{sanitize_html(d.get("path","-"))}</code> {_sim_badge(d)}</td>'
             f'<td><span class="badge badge-{d.get("type","info")}">{d.get("status","-")}</span></td>'
             f'<td>{d.get("size",0)} bytes</td>'
             f'<td>{sanitize_html(d.get("type","-"))}</td></tr>'
             for d in directories
         )
-        dir_html = f'''
+        dir_html = f"""
         <div class="card">
             <div class="card-header">
                 <span class="card-icon">📁</span>
@@ -666,68 +793,125 @@ def generate_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
                     <th>Ruta</th><th>Estado</th><th>Tamaño</th><th>Tipo</th>
                 </tr></thead><tbody>{rows}</tbody></table>
             </div>
-        </div>'''
+        </div>"""
 
-    msf_html = ''
+    msf_html = ""
     if metasploit_findings:
-        msf_label = t('report.metasploitFindings') if t else 'Metasploit Findings'
+        msf_label = t("report.metasploitFindings") if t else "Metasploit Findings"
         items = []
         for m in metasploit_findings:
-            sev = sanitize_html(m.get('severity', 'info'))
-            sev_colors = {'critical':'#ff3b3b','high':'#ff6b2b','medium':'#ffb800','low':'#3b9fff'}
-            sc = sev_colors.get(sev, '#8899aa')
-            port_html = f'<span class="badge badge-info">:{m.get("port")}/{m.get("protocol","tcp")}</span>' if m.get("port") else ""
-            desc_html = f'<div class="vuln-desc">{sanitize_html(m.get("description",""))}</div>' if m.get("description") else ""
+            sev = sanitize_html(m.get("severity", "info"))
+            sev_colors = {
+                "critical": "#ff3b3b",
+                "high": "#ff6b2b",
+                "medium": "#ffb800",
+                "low": "#3b9fff",
+            }
+            sc = sev_colors.get(sev, "#8899aa")
+            port_html = (
+                f'<span class="badge badge-info">:{m.get("port")}/{m.get("protocol","tcp")}</span>'
+                if m.get("port")
+                else ""
+            )
+            desc_html = (
+                f'<div class="vuln-desc">{sanitize_html(m.get("description",""))}</div>'
+                if m.get("description")
+                else ""
+            )
             items.append(
                 f'<div class="vuln-item" style="border-left-color:{sc};">'
                 f'<div class="vuln-header">'
                 f'<div class="vuln-title">{sanitize_html(m.get("title","MSF Finding"))}</div>'
                 f'<span class="badge" style="background:{sc}22;color:{sc};border:1px solid {sc}44;">{sev.upper()}</span>'
-                f'{_sim_badge(m)}'
-                f'</div>'
+                f"{_sim_badge(m)}"
+                f"</div>"
                 f'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">'
                 f'<span class="badge badge-info" style="font-family:monospace;font-size:11px;">{sanitize_html(m.get("module","-"))}</span>'
-                f'{port_html}'
-                f'</div>'
-                f'{desc_html}'
-                f'</div>'
+                f"{port_html}"
+                f"</div>"
+                f"{desc_html}"
+                f"</div>"
             )
-        msf_html = f'''
+        msf_html = f"""
         <div class="card">
             <div class="card-header">
                 <span class="card-icon">🎯</span>
                 <h2>{msf_label} ({len(metasploit_findings)})</h2>
             </div>
             <div class="vuln-list">{"".join(items)}</div>
-        </div>'''
+        </div>"""
 
     # Vulnerabilities section
     if vulnerabilities:
-        vuln_items = []
+        groups = {}
+        order = []
         for v in vulnerabilities:
-            sev = v.get('severity', 'info')
-            sev_colors = {'critical':'#ff3b3b','high':'#ff6b2b','medium':'#ffb800','low':'#3b9fff','info':'#8899aa','informational':'#8899aa'}
-            sc = sev_colors.get(sev.lower(), '#8899aa')
-            name = sanitize_html(v.get('name', 'Unknown'))
-            desc = sanitize_html(v.get('description', 'No description available'))
-            cwe = f'<span class="badge badge-info">CWE-{sanitize_html(v.get("cweid"))}</span>' if v.get('cweid') else ''
-            solution_label = t('report.solution') if t else 'Solution'
+            key = (v.get("name", "Unknown"), v.get("severity", "info"))
+            if key not in groups:
+                groups[key] = {"first": v, "urls": [], "count": 0}
+                order.append(key)
+            groups[key]["count"] += 1
+            url = v.get("url", "")
+            if url and url not in groups[key]["urls"]:
+                groups[key]["urls"].append(url)
+
+        vuln_items = []
+        for key in order:
+            g = groups[key]
+            v = g["first"]
+            sev = v.get("severity", "info")
+            sev_colors = {
+                "critical": "#ff3b3b",
+                "high": "#ff6b2b",
+                "medium": "#ffb800",
+                "low": "#3b9fff",
+                "info": "#8899aa",
+                "informational": "#8899aa",
+            }
+            sc = sev_colors.get(sev.lower(), "#8899aa")
+            name = sanitize_html(v.get("name", "Unknown"))
+            desc = sanitize_html(v.get("description", "No description available"))
+            cwe = (
+                f'<span class="badge badge-info">CWE-{sanitize_html(v.get("cweid"))}</span>'
+                if v.get("cweid")
+                else ""
+            )
+            solution_label = t("report.solution") if t else "Solution"
             sol = (
                 f'<div class="vuln-solution"><strong style="color:#60a5fa;">{solution_label}:</strong> {sanitize_html(v.get("solution"))}</div>'
-                if v.get('solution') else ''
+                if v.get("solution")
+                else ""
             )
             cwe_html = f'<div style="margin-top:6px;">{cwe}</div>' if cwe else ""
+            count_badge = (
+                f'<span class="badge" style="background:#33415522;color:#94a3b8;border:1px solid #33415544;">'
+                f'{g["count"]} URL(s) afectada(s)</span>'
+                if g["count"] > 1
+                else ""
+            )
+            urls_html = ""
+            if g["count"] > 1:
+                shown = g["urls"][:5]
+                restantes = g["count"] - len(shown)
+                urls_list = "".join(f"<li>{sanitize_html(u)}</li>" for u in shown)
+                more_html = f"<li>... y {restantes} mas</li>" if restantes > 0 else ""
+                urls_html = (
+                    f'<details style="margin-top:6px;"><summary style="cursor:pointer;color:#60a5fa;">'
+                    f'Ver URLs afectadas</summary><ul style="margin-top:4px;">{urls_list}{more_html}</ul></details>'
+                )
             vuln_items.append(
                 f'<div class="vuln-item" style="border-left-color:{sc};">'
                 f'<div class="vuln-header">'
                 f'<div class="vuln-title">{name}</div>'
                 f'<span class="badge" style="background:{sc}22;color:{sc};border:1px solid {sc}44;">{sev.upper()}</span>'
-                f'{_sim_badge(v)}'
-                f'</div>'
+                f"{count_badge}"
+                f"{_sim_badge(v)}"
+                f"</div>"
                 f'<div class="vuln-desc">{desc}</div>'
-                f'{cwe_html}'
-                f'{sol}'
-                f'</div>'
+                f"{cwe_html}"
+                f"{sol}"
+                f"{urls_html}"
+                f"</div>"
             )
         vuln_html = f'<div class="vuln-list">{"".join(vuln_items)}</div>'
     else:
@@ -735,7 +919,7 @@ def generate_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
 
     # Technologies section
     if technologies:
-        tech_rows = ''.join(
+        tech_rows = "".join(
             f'<tr><td><strong>{sanitize_html(tech.get("name","-"))}</strong> {_sim_badge(tech)}</td>'
             f'<td>{sanitize_html(tech.get("version","-"))}</td>'
             f'<td><span class="badge badge-info">{sanitize_html(tech.get("category","-"))}</span></td>'
@@ -748,7 +932,7 @@ def generate_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
 
     # Ports section
     if ports:
-        port_rows = ''.join(
+        port_rows = "".join(
             f'<tr><td><code>{p.get("port","-")}</code> {_sim_badge(p)}</td>'
             f'<td><span class="badge badge-low">{sanitize_html(p.get("state","-"))}</span></td>'
             f'<td>{sanitize_html(p.get("service","-"))}</td>'
@@ -764,16 +948,21 @@ def generate_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
     if exploits:
         exploit_items = []
         for e in exploits:
-            title = sanitize_html(e.get('title', 'Unknown'))
-            edb = sanitize_html(str(e.get('id', '-')))
-            etype = sanitize_html(e.get('type', '-'))
-            plat = sanitize_html(e.get('platform', '-'))
-            cvss = e.get('cvss', '-')
-            matched = f'<div class="vuln-desc">Relacionado con: {sanitize_html(e.get("matchedTerm",""))}</div>' if e.get('matchedTerm') else ''
+            title = sanitize_html(e.get("title", "Unknown"))
+            edb = sanitize_html(str(e.get("id", "-")))
+            etype = sanitize_html(e.get("type", "-"))
+            plat = sanitize_html(e.get("platform", "-"))
+            cvss = e.get("cvss", "-")
+            matched = (
+                f'<div class="vuln-desc">Relacionado con: {sanitize_html(e.get("matchedTerm",""))}</div>'
+                if e.get("matchedTerm")
+                else ""
+            )
             link = (
                 f'<div style="margin-top:8px;"><a href="{sanitize_html(e.get("exploit_url","#"))}" '
                 f'target="_blank" style="color:#60a5fa;font-size:13px;">Ver en Exploit-DB →</a></div>'
-                if e.get('exploit_url') else ''
+                if e.get("exploit_url")
+                else ""
             )
             exploit_items.append(
                 f'<div class="vuln-item" style="border-left-color:#ff3b3b;">'
@@ -782,32 +971,36 @@ def generate_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
                 f'<div style="display:flex;gap:6px;">'
                 f'<span class="badge badge-critical">EDB-{edb}</span>'
                 f'<span class="badge badge-info">{etype}</span>'
-                f'{_sim_badge(e)}'
-                f'</div></div>'
+                f"{_sim_badge(e)}"
+                f"</div></div>"
                 f'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">'
                 f'<span class="badge badge-info">{plat}</span>'
                 f'<span class="badge badge-info">CVSS: {cvss}</span>'
-                f'</div>'
-                f'{matched}{link}'
-                f'</div>'
+                f"</div>"
+                f"{matched}{link}"
+                f"</div>"
             )
         exploits_html = f'<div class="vuln-list">{"".join(exploit_items)}</div>'
     else:
-        exploits_html = '<div class="empty-state">No se encontraron exploits relacionados</div>'
+        exploits_html = (
+            '<div class="empty-state">No se encontraron exploits relacionados</div>'
+        )
 
     # FIX (auditoría pentesting): banner de advertencia a nivel de documento
     # cuando el scan contiene datos de modo demo/simulación (herramienta no
     # instalada, objetivo inalcanzable, timeout, etc.). Antes, estos datos
     # fabricados aparecían en el reporte exportado sin ninguna distinción
     # frente a un hallazgo real -- ver _sim_badge() para el detalle por fila.
-    simulated_banner_html = ''
-    if _has_simulated(vulnerabilities, technologies, ports, directories, exploits, metasploit_findings):
+    simulated_banner_html = ""
+    if _has_simulated(
+        vulnerabilities, technologies, ports, directories, exploits, metasploit_findings
+    ):
         simulated_banner_html = (
             '<div class="simulated-banner">⚠️ '
-            'Este reporte contiene resultados SIMULADOS (modo demo), generados porque una o más '
-            'herramientas no estaban disponibles, el objetivo era inalcanzable, o la ejecución agotó '
-            'su tiempo límite. Las filas marcadas &quot;SIMULADO&quot; NO son hallazgos reales y no deben '
-            'usarse como evidencia de una evaluación de seguridad.</div>'
+            "Este reporte contiene resultados SIMULADOS (modo demo), generados porque una o más "
+            "herramientas no estaban disponibles, el objetivo era inalcanzable, o la ejecución agotó "
+            "su tiempo límite. Las filas marcadas &quot;SIMULADO&quot; NO son hallazgos reales y no deben "
+            "usarse como evidencia de una evaluación de seguridad.</div>"
         )
 
     html_content = f"""<!DOCTYPE html>
@@ -1355,7 +1548,7 @@ def generate_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
 
     <!-- ── FOOTER ── -->
     <div class="report-footer">
-        <div class="logo">🔒 PentaWark v3.0</div>
+        <div class="logo">🔒 PentaWark</div>
         <p>{t("report.generatedOn")} {datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")} UTC</p>
         <p>PentaWark · Solo para uso ético y autorizado</p>
         <p style="margin-top:8px;font-size:11px;color:#2a3a50;">{t("report.confidential")}</p>
@@ -1370,7 +1563,7 @@ def generate_html_report(scan: Dict[str, Any], locale: str = 'es') -> str:
     filepath = os.path.join(REPORTS_DIR, filename)
 
     try:
-        with open(filepath, 'w', encoding='utf-8') as f:
+        with open(filepath, "w", encoding="utf-8") as f:
             f.write(html_content)
         logger.info(f"HTML report generated: {filepath}")
         return filepath
@@ -1383,16 +1576,18 @@ def generate_json_report(scan: Dict[str, Any]) -> str:
     """Generate JSON report"""
     try:
         report_data = {
-            'reportVersion': '3.0',
-            'generatedAt': datetime.utcnow().isoformat(),
-            'tool': 'SecureScan Pro',
-            'scan': scan
+            "reportVersion": "3.0",
+            "generatedAt": datetime.utcnow().isoformat(),
+            "tool": "pentawark Pro",
+            "scan": scan,
         }
 
-        filename = f"report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.json"
+        filename = (
+            f"report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.json"
+        )
         filepath = os.path.join(REPORTS_DIR, filename)
 
-        with open(filepath, 'w', encoding='utf-8') as f:
+        with open(filepath, "w", encoding="utf-8") as f:
             json.dump(report_data, f, indent=2, ensure_ascii=False, default=str)
 
         logger.info(f"JSON report generated: {filepath}")
@@ -1406,52 +1601,73 @@ def generate_json_report(scan: Dict[str, Any]) -> str:
 def generate_csv_report(scan: Dict[str, Any]) -> str:
     """Generate CSV report with vulnerabilities"""
     try:
-        filename = f"report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.csv"
+        filename = (
+            f"report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.csv"
+        )
         filepath = os.path.join(REPORTS_DIR, filename)
 
-        vulnerabilities = scan.get('vulnerabilities', [])
+        vulnerabilities = scan.get("vulnerabilities", [])
 
-        with open(filepath, 'w', newline='', encoding='utf-8') as f:
+        with open(filepath, "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
 
-            writer.writerow([
-                'ID', 'Name', 'Severity', 'Description', 'Solution',
-                'URL', 'CVSS', 'Tool', 'Scan ID', 'Target', 'Simulated'
-            ])
+            writer.writerow(
+                [
+                    "ID",
+                    "Name",
+                    "Severity",
+                    "Description",
+                    "Solution",
+                    "URL",
+                    "CVSS",
+                    "Tool",
+                    "Scan ID",
+                    "Target",
+                    "Simulated",
+                ]
+            )
 
             # FIX (auditoría pentesting): el CSV no tenía ninguna columna que
             # distinguiera un hallazgo real de uno generado en modo
             # demo/simulación -- se exportaban mezclados y eran
             # indistinguibles para quien abriera el archivo en Excel.
             for vuln in vulnerabilities:
-                writer.writerow([
-                    vuln.get('id', ''),
-                    vuln.get('name', ''),
-                    vuln.get('severity', ''),
-                    vuln.get('description', ''),
-                    vuln.get('solution', ''),
-                    vuln.get('url', ''),
-                    vuln.get('cvss', ''),
-                    vuln.get('tool', ''),
-                    scan.get('id', ''),
-                    scan.get('target', ''),
-                    'SIMULATED' if vuln.get('simulated') else '',
-                ])
+                writer.writerow(
+                    [
+                        vuln.get("id", ""),
+                        vuln.get("name", ""),
+                        vuln.get("severity", ""),
+                        vuln.get("description", ""),
+                        vuln.get("solution", ""),
+                        vuln.get("url", ""),
+                        vuln.get("cvss", ""),
+                        vuln.get("tool", ""),
+                        scan.get("id", ""),
+                        scan.get("target", ""),
+                        "SIMULATED" if vuln.get("simulated") else "",
+                    ]
+                )
 
-            for m in scan.get('metasploit', []):
-                writer.writerow([
-                    m.get('module', ''),
-                    m.get('title', ''),
-                    m.get('severity', ''),
-                    m.get('description', ''),
-                    '',
-                    f"{m.get('host','')}:{m.get('port','')}" if m.get('port') else m.get('host', ''),
-                    m.get('cvss', ''),
-                    'Metasploit',
-                    scan.get('id', ''),
-                    scan.get('target', ''),
-                    'SIMULATED' if m.get('simulated') else '',
-                ])
+            for m in scan.get("metasploit", []):
+                writer.writerow(
+                    [
+                        m.get("module", ""),
+                        m.get("title", ""),
+                        m.get("severity", ""),
+                        m.get("description", ""),
+                        "",
+                        (
+                            f"{m.get('host','')}:{m.get('port','')}"
+                            if m.get("port")
+                            else m.get("host", "")
+                        ),
+                        m.get("cvss", ""),
+                        "Metasploit",
+                        scan.get("id", ""),
+                        scan.get("target", ""),
+                        "SIMULATED" if m.get("simulated") else "",
+                    ]
+                )
 
         logger.info(f"CSV report generated: {filepath}")
         return filepath
@@ -1461,7 +1677,9 @@ def generate_csv_report(scan: Dict[str, Any]) -> str:
         return None
 
 
-def generate_pdf_report(scan: Dict[str, Any], locale: str = 'es', html_generator=None) -> Optional[str]:
+def generate_pdf_report(
+    scan: Dict[str, Any], locale: str = "es", html_generator=None
+) -> Optional[str]:
     """
     Generate PDF report using pdfkit (wkhtmltopdf).
     Falls back to an HTML file with a .pdf extension that browsers can render
@@ -1483,23 +1701,25 @@ def generate_pdf_report(scan: Dict[str, Any], locale: str = 'es', html_generator
             logger.error("No se pudo generar el HTML base para el PDF")
             return None
 
-        with open(html_path, 'r', encoding='utf-8') as f:
+        with open(html_path, "r", encoding="utf-8") as f:
             html_content = f.read()
 
-        filename = f"report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.pdf"
+        filename = (
+            f"report-{scan['id']}-{datetime.utcnow().strftime('%Y%m%d-%H%M%S')}.pdf"
+        )
         filepath = os.path.join(REPORTS_DIR, filename)
 
         options = {
-            'page-size': 'A4',
-            'margin-top': '0.75in',
-            'margin-right': '0.75in',
-            'margin-bottom': '0.75in',
-            'margin-left': '0.75in',
-            'encoding': 'UTF-8',
-            'no-outline': None,
-            'enable-local-file-access': None,
-            'disable-smart-shrinking': None,
-            'print-media-type': None,
+            "page-size": "A4",
+            "margin-top": "0.75in",
+            "margin-right": "0.75in",
+            "margin-bottom": "0.75in",
+            "margin-left": "0.75in",
+            "encoding": "UTF-8",
+            "no-outline": None,
+            "enable-local-file-access": None,
+            "disable-smart-shrinking": None,
+            "print-media-type": None,
         }
 
         pdfkit.from_string(html_content, filepath, options=options)
@@ -1518,12 +1738,14 @@ def generate_pdf_report(scan: Dict[str, Any], locale: str = 'es', html_generator
         # so the endpoint can still serve something useful. The browser will
         # render the HTML correctly even with a .pdf extension, or the user
         # can open it manually.
-        logger.warning("pdfkit not installed — generating HTML fallback for PDF request")
+        logger.warning(
+            "pdfkit not installed — generating HTML fallback for PDF request"
+        )
         html_path = _html_gen(scan, locale)
         if not html_path:
             return None
         # Rename to .pdf so send_file sets the correct Content-Disposition
-        pdf_path = html_path.replace('.html', '.pdf')
+        pdf_path = html_path.replace(".html", ".pdf")
         try:
             os.rename(html_path, pdf_path)
             return pdf_path
@@ -1536,7 +1758,7 @@ def generate_pdf_report(scan: Dict[str, Any], locale: str = 'es', html_generator
         html_path = _html_gen(scan, locale)
         if not html_path:
             return None
-        pdf_path = html_path.replace('.html', '.pdf')
+        pdf_path = html_path.replace(".html", ".pdf")
         try:
             os.rename(html_path, pdf_path)
             return pdf_path
@@ -1546,44 +1768,44 @@ def generate_pdf_report(scan: Dict[str, Any], locale: str = 'es', html_generator
 
 def _generate_pdf_html(scan: Dict[str, Any]) -> str:
     """Generate simplified HTML optimized for PDF conversion"""
-    score = scan.get('score', {})
-    score_color = '#10b981' if score.get('total', 0) >= 80 else '#ef4444'
+    score = scan.get("score", {})
+    score_color = "#10b981" if score.get("total", 0) >= 80 else "#ef4444"
 
     vuln_rows = []
-    for v in scan.get('vulnerabilities', []):
-        sev = v.get('severity', 'low')
+    for v in scan.get("vulnerabilities", []):
+        sev = v.get("severity", "low")
         vuln_rows.append(
-            f'<tr>'
+            f"<tr>"
             f'<td>{v.get("name", "")}</td>'
             f'<td><span class="badge {sev}">{sev.upper()}</span></td>'
             f'<td>{v.get("description", "")[:100]}...</td>'
-            f'</tr>'
+            f"</tr>"
         )
 
-    tech_items = ''.join(
+    tech_items = "".join(
         f'<li>{tech.get("name", "")} {tech.get("version", "")}</li>'
-        for tech in scan.get('technologies', [])
+        for tech in scan.get("technologies", [])
     )
 
     msf_rows = []
-    for m in scan.get('metasploit', []):
-        sev = m.get('severity', 'info')
+    for m in scan.get("metasploit", []):
+        sev = m.get("severity", "info")
         msf_rows.append(
-            f'<tr>'
+            f"<tr>"
             f'<td style="font-family:monospace;font-size:11px">{m.get("module", "")}</td>'
             f'<td><span class="badge {sev}">{sev.upper()}</span></td>'
             f'<td>{str(m.get("description", ""))[:120]}</td>'
-            f'</tr>'
+            f"</tr>"
         )
 
-    msf_section = ''
+    msf_section = ""
     if msf_rows:
-        msf_count = len(scan.get('metasploit', []))
+        msf_count = len(scan.get("metasploit", []))
         msf_section = (
-            f'<h2>Metasploit Findings ({msf_count})</h2>'
-            f'<table><tr><th>Module</th><th>Severity</th><th>Description</th></tr>'
-            + ''.join(msf_rows) +
-            '</table>'
+            f"<h2>Metasploit Findings ({msf_count})</h2>"
+            f"<table><tr><th>Module</th><th>Severity</th><th>Description</th></tr>"
+            + "".join(msf_rows)
+            + "</table>"
         )
 
     return f"""<!DOCTYPE html>
@@ -1634,18 +1856,20 @@ def list_reports() -> List[Dict[str, Any]]:
     try:
         reports = []
         for filename in os.listdir(REPORTS_DIR):
-            if filename.startswith('report-'):
+            if filename.startswith("report-"):
                 filepath = os.path.join(REPORTS_DIR, filename)
                 stat = os.stat(filepath)
-                reports.append({
-                    'filename': filename,
-                    'path': filepath,
-                    'size': stat.st_size,
-                    'created': datetime.fromtimestamp(stat.st_ctime).isoformat(),
-                    'format': filename.split('.')[-1]
-                })
+                reports.append(
+                    {
+                        "filename": filename,
+                        "path": filepath,
+                        "size": stat.st_size,
+                        "created": datetime.fromtimestamp(stat.st_ctime).isoformat(),
+                        "format": filename.split(".")[-1],
+                    }
+                )
 
-        reports.sort(key=lambda x: x['created'], reverse=True)
+        reports.sort(key=lambda x: x["created"], reverse=True)
         return reports
 
     except Exception as e:

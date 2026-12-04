@@ -1,16 +1,18 @@
-# PentaWark v3.0 - Contributing Guide
+# PentaWark - Contributing Guide
 
 ## Getting Started
 
 ### Development Setup
 
 1. **Fork and clone**
+
 ```bash
-git clone https://github.com/Marlonmorenolopez/SecureScan.git
-cd SecureScan
+git clone https://github.com/Marlonmorenolopez/pentawark.git
+cd pentawark
 ```
 
 2. **Install dependencies**
+
 ```bash
 # Frontend
 pnpm install
@@ -21,6 +23,7 @@ pip install -r requirements.txt
 ```
 
 3. **Start development servers**
+
 ```bash
 # Frontend (terminal 1)
 pnpm dev
@@ -33,6 +36,7 @@ python app.py
 ## Code Standards
 
 ### TypeScript/React
+
 - Use functional components with hooks
 - Prefer named exports
 - Use TypeScript strict mode
@@ -42,7 +46,7 @@ python app.py
 // Good
 export function ScanResultCard({ result }: ScanResultCardProps) {
   const [expanded, setExpanded] = useState(false)
-  
+
   return (...)
 }
 
@@ -51,6 +55,7 @@ export default class ScanResultCard extends Component { ... }
 ```
 
 ### Python
+
 - Follow PEP 8
 - Use type hints
 - Document public functions
@@ -59,10 +64,10 @@ export default class ScanResultCard extends Component { ... }
 # Good
 def calculate_score(vulnerabilities: list[dict]) -> float:
     """Calculate security score from vulnerabilities.
-    
+
     Args:
         vulnerabilities: List of vulnerability dictionaries
-        
+
     Returns:
         Security score between 0 and 100
     """
@@ -72,22 +77,26 @@ def calculate_score(vulnerabilities: list[dict]) -> float:
 ## Pull Request Process
 
 1. **Create feature branch**
+
 ```bash
 git checkout -b feature/your-feature-name
 ```
 
 2. **Make changes and commit**
+
 ```bash
 git add .
 git commit -m "feat: add vulnerability severity filter"
 ```
 
 3. **Push and create PR**
+
 ```bash
 git push origin feature/your-feature-name
 ```
 
 ### Commit Message Format
+
 ```
 type(scope): description
 
@@ -104,6 +113,7 @@ Types:
 ## Testing
 
 ### Frontend
+
 ```bash
 # Run tests
 pnpm test
@@ -113,6 +123,7 @@ pnpm test:coverage
 ```
 
 ### Backend
+
 ```bash
 cd server
 pytest
@@ -130,11 +141,11 @@ pytest --cov=modules --cov=utils
 class NewScanner:
     def __init__(self, config: dict):
         self.config = config
-    
+
     async def scan(self, target: str) -> dict:
         """Execute scan and return results."""
         ...
-    
+
     def parse_output(self, raw: str) -> dict:
         """Parse tool output to standard format."""
         ...

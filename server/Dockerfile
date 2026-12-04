@@ -1,5 +1,5 @@
 # ============================================================
-# SecureScan Pro v3.1.3 — Dockerfile (backend API)
+# pentawark Pro v3.1.3 — Dockerfile (backend API)
 #
 # CORRECCIONES:
 #  1. Añadido wkhtmltopdf — requerido por pdfkit para generar PDFs
@@ -20,7 +20,7 @@ FROM python:3.11-slim-bookworm
 # NVD_API_KEY=tu_key ...` (opcional, el build funciona igual sin ella).
 ARG NVD_API_KEY=""
 
-LABEL maintainer="SecureScan Pro Team"
+LABEL maintainer="pentawark Pro Team"
 LABEL version="3.1.3"
 
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -94,8 +94,8 @@ RUN git clone --depth 1 https://github.com/sqlmapproject/sqlmap.git /opt/sqlmap 
 # para esa red lenta.
 COPY scripts/consolidate_semgrep_rules.py /tmp/consolidate_semgrep_rules.py
 RUN pip install --no-cache-dir --break-system-packages \
-        --timeout 120 --retries 10 \
-        semgrep==1.184.0 \
+    --timeout 120 --retries 10 \
+    semgrep==1.184.0 \
     && git clone --depth 1 https://github.com/semgrep/semgrep-rules.git /tmp/semgrep-rules \
     && python3 /tmp/consolidate_semgrep_rules.py /tmp/semgrep-rules /opt/semgrep-rules 400 \
     && rm -rf /tmp/semgrep-rules /tmp/consolidate_semgrep_rules.py
@@ -220,10 +220,10 @@ RUN set -e; \
     DEST=/opt/SecLists/Discovery/Web-Content; \
     mkdir -p "$DEST/CMS" "$DEST/api"; \
     for f in common.txt CMS/wordpress.fuzz.txt api/api-endpoints.txt; do \
-        curl -fsSL --retry 8 --retry-delay 5 --retry-all-errors --connect-timeout 20 "$BASE/$f" -o "$DEST/$f"; \
+    curl -fsSL --retry 8 --retry-delay 5 --retry-all-errors --connect-timeout 20 "$BASE/$f" -o "$DEST/$f"; \
     done; \
     for f in IIS.fuzz.txt NodeJS.fuzz.txt django.txt laravel.txt spring-boot.txt; do \
-        curl -fsSL --retry 3 --retry-delay 3 --connect-timeout 20 "$BASE/$f" -o "$DEST/$f" || echo "aviso: $f no disponible, se omite"; \
+    curl -fsSL --retry 3 --retry-delay 3 --connect-timeout 20 "$BASE/$f" -o "$DEST/$f" || echo "aviso: $f no disponible, se omite"; \
     done; \
     mkdir -p /usr/share/wordlists/dirb \
     && ln -s /opt/SecLists /usr/share/wordlists/seclists \
@@ -231,8 +231,8 @@ RUN set -e; \
 
 # ── Searchsploit ─────────────────────────────────────────
 RUN for i in 1 2 3 4 5; do \
-        git clone --depth 1 https://gitlab.com/exploit-database/exploitdb.git /opt/exploitdb && break; \
-        echo "git clone fallo (intento $i), reintentando..."; rm -rf /opt/exploitdb; sleep 10; \
+    git clone --depth 1 https://gitlab.com/exploit-database/exploitdb.git /opt/exploitdb && break; \
+    echo "git clone fallo (intento $i), reintentando..."; rm -rf /opt/exploitdb; sleep 10; \
     done; \
     test -d /opt/exploitdb/.git \
     && ln -sf /opt/exploitdb/searchsploit /usr/local/bin/searchsploit

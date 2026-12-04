@@ -1,11 +1,11 @@
 # DOCUMENTACIÓN TÉCNICA COMPLETA
 
-## PentaWark v5.0 — Plataforma Automatizada de Análisis de Seguridad Web
+## PentaWark — Plataforma Automatizada de Análisis de Seguridad Web
 
-**Autor:** Técnico en Seguridad de Aplicaciones Web
-**Programa:** Técnico en Seguridad de Aplicaciones Web
-**Versión del sistema:** 5.0.0
-**Fecha de actualización:** Julio 2026
+**Autor:** _(completar)_
+**Programa:** _(completar)_
+**Versión del sistema:** _(completar)_
+**Fecha de actualización:** _(completar)_
 
 ---
 
@@ -34,7 +34,7 @@
 
 ## 1. ¿Qué es PentaWark?
 
-**PentaWark v5.0** es una plataforma web de análisis de seguridad automatizado, desarrollada como plataforma de ciberseguridad y ethical hacking. Su propósito es realizar evaluaciones de seguridad completas sobre aplicaciones web de forma automática, integrando once herramientas profesionales de la industria dentro de un único sistema.
+**PentaWark ** es una plataforma web de análisis de seguridad automatizado, desarrollada como plataforma de ciberseguridad y ethical hacking. Su propósito es realizar evaluaciones de seguridad completas sobre aplicaciones web de forma automática, integrando once herramientas profesionales de la industria dentro de un único sistema.
 
 ### ¿Para qué sirve?
 
@@ -118,10 +118,10 @@ La arquitectura se puede entender en tres capas, como un edificio de tres pisos:
 
 El sistema usa dos redes internas separadas para mayor seguridad:
 
-| Red              | Subred          | ¿Qué contiene?                                                |
-| ---------------- | --------------- | ------------------------------------------------------------- |
-| `securescan-net` | `172.20.0.0/16` | API, Redis, ZAP, Metasploit (infraestructura principal)       |
-| `lab-net`        | `172.21.0.0/16` | DVWA, Juice Shop, WebGoat (laboratorios vulnerables aislados) |
+| Red             | Subred          | ¿Qué contiene?                                                |
+| --------------- | --------------- | ------------------------------------------------------------- |
+| `pentawark-net` | `172.20.0.0/16` | API, Redis, ZAP, Metasploit (infraestructura principal)       |
+| `lab-net`       | `172.21.0.0/16` | DVWA, Juice Shop, WebGoat (laboratorios vulnerables aislados) |
 
 > **¿Por qué dos redes?** Los laboratorios vulnerables están separados para que no puedan comunicarse con servicios externos. Solo la API tiene acceso a ambas redes para poder escanearlos.
 
@@ -130,7 +130,7 @@ El sistema usa dos redes internas separadas para mayor seguridad:
 ## 3. Estructura de Carpetas y Archivos
 
 ```
-SecureScan-main/
+pentawark-main/
 │
 ├── 📁 server/                        ← Todo el backend en Python
 │   ├── app.py                        → Punto de entrada de la API REST (1.068 líneas)
@@ -352,7 +352,7 @@ Antes de empezar el escaneo, el orquestador se autentica en el laboratorio objet
 | -------------- | ------------------------------------------- | ------------------------------ | ------------------------- |
 | **DVWA**       | Formulario HTML + CSRF token (3 peticiones) | `admin / password`             | `PHPSESSID; security=low` |
 | **Juice Shop** | API REST JSON                               | `admin@juice-sh.op / admin123` | Token JWT                 |
-| **WebGoat**    | Formulario Spring Security                  | `securescan / Password`        | `JSESSIONID`              |
+| **WebGoat**    | Formulario Spring Security                  | `pentawark / Password`         | `JSESSIONID`              |
 
 > **Corrección importante (DVWA):** DVWA requiere un token CSRF especial para cambiar el nivel de seguridad a `low`. Sin este token, DVWA mantiene el nivel `impossible` y bloquea SQLMap y Nuclei silenciosamente. El sistema realiza 3 peticiones: GET login → POST login → GET security.php → POST security.php con token correcto.
 
@@ -727,18 +727,18 @@ Usa React Context para compartir el estado del escaneo entre todos los component
 
 ### 9.1 Los 10 servicios
 
-| Servicio     | Container              | Imagen                  | Puerto local        | ¿En qué red?             |
-| ------------ | ---------------------- | ----------------------- | ------------------- | ------------------------ |
-| `frontend`   | `securescan-frontend`  | Imagen propia (Node.js) | `3000`              | securescan-net           |
-| `api`        | `securescan-api`       | Imagen propia (Python)  | `5000`              | securescan-net + lab-net |
-| `redis`      | `securescan-redis`     | `redis:7-alpine`        | `6379` (solo local) | securescan-net           |
-| `zap`        | `securescan-zap`       | `zaproxy:stable`        | `8080`              | securescan-net + lab-net |
-| `sqlmapapi`  | `securescan-sqlmapapi` | Imagen propia (Python)  | `8775` (solo local) | securescan-net + lab-net |
-| `msfrpcd`    | `securescan-msfrpcd`   | `metasploit-framework`  | `55553`             | securescan-net + lab-net |
-| `juice-shop` | `juice-shop`           | `juice-shop:v17.0.0`    | `3001`              | lab-net                  |
-| `dvwa`       | `dvwa`                 | `dvwa:latest`           | `3002`              | lab-net                  |
-| `dvwa-db`    | `dvwa-db`              | `mariadb:10.11`         | — (interno)         | lab-net                  |
-| `webgoat`    | `webgoat`              | `webgoat:latest`        | `3003`              | lab-net                  |
+| Servicio     | Container             | Imagen                  | Puerto local        | ¿En qué red?            |
+| ------------ | --------------------- | ----------------------- | ------------------- | ----------------------- |
+| `frontend`   | `pentawark-frontend`  | Imagen propia (Node.js) | `3000`              | pentawark-net           |
+| `api`        | `pentawark-api`       | Imagen propia (Python)  | `5000`              | pentawark-net + lab-net |
+| `redis`      | `pentawark-redis`     | `redis:7-alpine`        | `6379` (solo local) | pentawark-net           |
+| `zap`        | `pentawark-zap`       | `zaproxy:stable`        | `8080`              | pentawark-net + lab-net |
+| `sqlmapapi`  | `pentawark-sqlmapapi` | Imagen propia (Python)  | `8775` (solo local) | pentawark-net + lab-net |
+| `msfrpcd`    | `pentawark-msfrpcd`   | `metasploit-framework`  | `55553`             | pentawark-net + lab-net |
+| `juice-shop` | `juice-shop`          | `juice-shop:v17.0.0`    | `3001`              | lab-net                 |
+| `dvwa`       | `dvwa`                | `dvwa:latest`           | `3002`              | lab-net                 |
+| `dvwa-db`    | `dvwa-db`             | `mariadb:10.11`         | — (interno)         | lab-net                 |
+| `webgoat`    | `webgoat`             | `webgoat:latest`        | `3003`              | lab-net                 |
 
 ### 9.2 ¿Cómo se construye el backend?
 
@@ -1012,7 +1012,7 @@ Todas las variables se definen en el archivo `.env` en la raíz del proyecto.
 | `SECRET_KEY`              | _(sin valor)_             | Clave secreta de Flask. Generar con: `openssl rand -hex 32`                |
 | `FLASK_ENV`               | `development`             | Modo de Flask (`development` o `production`)                               |
 | `REDIS_PASSWORD`          | `changeme-redis-password` | Contraseña de Redis                                                        |
-| `ZAP_API_KEY`             | `securescan-dev-key-2024` | Clave de acceso a la API de ZAP                                            |
+| `ZAP_API_KEY`             | `pentawark-dev-key-2024`  | Clave de acceso a la API de ZAP                                            |
 | `MSF_PASSWORD`            | `msf`                     | Contraseña del daemon de Metasploit                                        |
 | `API_TOKEN`               | _(vacío)_                 | Token de autenticación de la API. Si está vacío, no requiere autenticación |
 | `RESTRICT_TO_LAB_TARGETS` | `false`                   | Si `true`, solo permite escanear los laboratorios internos                 |
@@ -1097,7 +1097,7 @@ Aplicación PHP clásica de práctica con vulnerabilidades organizadas en 3 nive
 
 Aplicación Java con lecciones interactivas que explican cada vulnerabilidad antes de permitir que el usuario la explote.
 
-**Credenciales:** `securescan` / `Password`
+**Credenciales:** `pentawark` / `Password`
 
 **Particularidades técnicas:**
 
@@ -1352,6 +1352,6 @@ Resuelve problemas de configuración de DVWA con el frontend en ciertos entornos
 
 ---
 
-_Documento actualizado a partir del código fuente real de PentaWark v5.0._
+_Documento actualizado a partir del código fuente real de PentaWark ._
 _Líneas de código verificadas: app.py (1.068) · orchestrator.py (1.234) · injection_scanner.py (1.720) · reporter.py (1.382) · scoring.py (565)_
 _PentaWark — Cybersecurity · Ethical Hacking · Digital Intelligence_

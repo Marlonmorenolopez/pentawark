@@ -4,8 +4,8 @@
 # Verifica: P1, P2, P3, Fase A, Fase B, Fase C, Fase D
 #
 # USO:
-#   chmod +x verify_securescan.sh
-#   ./verify_securescan.sh
+#   chmod +x verify_pentawark.sh
+#   ./verify_pentawark.sh
 #
 # Ejecutar desde la RAÍZ del proyecto (donde está docker-compose.yml)
 # =============================================================================
@@ -870,7 +870,7 @@ if curl -sf "http://localhost:5000/api/health" > /dev/null 2>&1; then
   fi
 
   # Test: i18n_backend importa correctamente
-  IMPORT_TEST=$(docker exec securescan-api python3 -c \
+  IMPORT_TEST=$(docker exec pentawark-api python3 -c \
     "from utils.i18n_backend import get_t; t=get_t('en'); print(t('report.title'))" \
     2>/dev/null)
   if [ "$IMPORT_TEST" = "Security Analysis Report" ]; then
@@ -879,7 +879,7 @@ if curl -sf "http://localhost:5000/api/health" > /dev/null 2>&1; then
     warn "i18n_backend.py test: esperado 'Security Analysis Report', obtenido: '$IMPORT_TEST'"
   fi
 
-  IMPORT_TEST_ES=$(docker exec securescan-api python3 -c \
+  IMPORT_TEST_ES=$(docker exec pentawark-api python3 -c \
     "from utils.i18n_backend import get_t; t=get_t('es'); print(t('scoring.goodPosture'))" \
     2>/dev/null)
   if echo "$IMPORT_TEST_ES" | grep -q "Buena postura"; then

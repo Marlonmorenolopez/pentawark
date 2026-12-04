@@ -1,5 +1,5 @@
 'use client'
-// app/scanner/page.tsx — PentaWark v5.0 · Pentesting
+// app/scanner/page.tsx — PentaWark  · Pentesting
 //
 // Experiencia dedicada a PENTESTING: evaluación de seguridad, reconocimiento,
 // enumeración, web security, autenticación, SQL injection y explotación con

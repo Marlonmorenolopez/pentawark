@@ -28,18 +28,23 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
-from modules.huella_digital.intel_common import extract_host, is_ip, is_internal, reverse_dns
+from modules.huella_digital.intel_common import (
+    extract_host,
+    is_ip,
+    is_internal,
+    reverse_dns,
+)
 
 logger = logging.getLogger(__name__)
 
-_API_URL = 'https://crt.sh/'
+_API_URL = "https://crt.sh/"
 
 
 class CrtShScanner:
     """Wrapper de crt.sh — descubrimiento de subdominios vía Certificate Transparency."""
 
     def __init__(self, timeout: int = 25):
-        self.timeout   = timeout
+        self.timeout = timeout
         self.available = True  # servicio público, sin key
         logger.info("crt.sh: servicio público, sin API key requerida.")
 
@@ -52,28 +57,33 @@ class CrtShScanner:
         quedarían mal recortados) -- suficiente para el caso de uso de
         escanear un solo target a la vez.
         """
-        parts = host.split('.')
+        parts = host.split(".")
         if len(parts) <= 2:
             return host
-        return '.'.join(parts[-2:])
+        return ".".join(parts[-2:])
 
     def _permalink(self, domain: str) -> str:
-        return f'https://crt.sh/?q=%25.{domain}'
+        return f"https://crt.sh/?q=%25.{domain}"
 
-    def _simulate(self, host: str, domain: Optional[str] = None, error: Optional[str] = None,
-                   resolved_from_ip: Optional[str] = None) -> Dict[str, Any]:
+    def _simulate(
+        self,
+        host: str,
+        domain: Optional[str] = None,
+        error: Optional[str] = None,
+        resolved_from_ip: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """Resultado simulado para labs internos, IPs sin PTR, o cuando crt.sh no responde."""
         time.sleep(0.3)
         return {
-            'host':              host,
-            'domain':            domain or host,
-            'available':         self.available,
-            'simulated':         True,
-            'subdomains':        [],
-            'certificate_count': 0,
-            'permalink':         self._permalink(domain or host),
-            'resolved_from_ip':  resolved_from_ip,
-            'error':             error,
+            "host": host,
+            "domain": domain or host,
+            "available": self.available,
+            "simulated": True,
+            "subdomains": [],
+            "certificate_count": 0,
+            "permalink": self._permalink(domain or host),
+            "resolved_from_ip": resolved_from_ip,
+            "error": error,
         }
 
     # ── Scan ───────────────────────────────────────────────────────────────
@@ -92,10 +102,14 @@ class CrtShScanner:
         """
         host = extract_host(target)
         if not host:
-            return self._simulate(target, error='No se pudo extraer un host válido del target')
+            return self._simulate(
+                target, error="No se pudo extraer un host válido del target"
+            )
 
         if is_internal(host):
-            logger.info("crt.sh: %s es un host interno/lab — se omite consulta real.", host)
+            logger.info(
+                "crt.sh: %s es un host interno/lab — se omite consulta real.", host
+            )
             return self._simulate(host, host)
 
         resolved_from_ip = None
@@ -103,12 +117,19 @@ class CrtShScanner:
             original_ip = host
             resolved = reverse_dns(original_ip)
             if not resolved:
-                logger.info("crt.sh: %s es una IP pública sin PTR record — nada que buscar.", original_ip)
+                logger.info(
+                    "crt.sh: %s es una IP pública sin PTR record — nada que buscar.",
+                    original_ip,
+                )
                 return self._simulate(
                     original_ip,
-                    error='Esta IP no tiene un hostname asociado (sin registro PTR) — crt.sh indexa certificados por dominio, no por IP',
+                    error="Esta IP no tiene un hostname asociado (sin registro PTR) — crt.sh indexa certificados por dominio, no por IP",
                 )
-            logger.info("crt.sh: %s resuelve por DNS reverso a %s — se busca ese dominio.", original_ip, resolved)
+            logger.info(
+                "crt.sh: %s resuelve por DNS reverso a %s — se busca ese dominio.",
+                original_ip,
+                resolved,
+            )
             host = resolved
             resolved_from_ip = original_ip
 
@@ -117,45 +138,64 @@ class CrtShScanner:
         try:
             resp = requests.get(
                 _API_URL,
-                params={'q': f'%.{domain}', 'output': 'json'},
+                params={"q": f"%.{domain}", "output": "json"},
                 timeout=self.timeout,
-                headers={'User-Agent': 'SecureScanPro/5.1 (+huella-digital)'},
+                headers={"User-Agent": "pentawarkPro/5.1 (+huella-digital)"},
             )
         except requests.RequestException as e:
             logger.warning("crt.sh: error de red consultando %s — %s", domain, e)
-            return self._simulate(host, domain, error=f'Error de red: {e}', resolved_from_ip=resolved_from_ip)
+            return self._simulate(
+                host,
+                domain,
+                error=f"Error de red: {e}",
+                resolved_from_ip=resolved_from_ip,
+            )
 
         if resp.status_code == 429:
             logger.warning("crt.sh: rate limit alcanzado.")
-            return self._simulate(host, domain, error='Rate limit de crt.sh alcanzado — intenta más tarde', resolved_from_ip=resolved_from_ip)
+            return self._simulate(
+                host,
+                domain,
+                error="Rate limit de crt.sh alcanzado — intenta más tarde",
+                resolved_from_ip=resolved_from_ip,
+            )
 
         if resp.status_code != 200:
-            logger.warning("crt.sh: respuesta inesperada %s para %s", resp.status_code, domain)
-            return self._simulate(host, domain, error=f'crt.sh respondió con status {resp.status_code}', resolved_from_ip=resolved_from_ip)
+            logger.warning(
+                "crt.sh: respuesta inesperada %s para %s", resp.status_code, domain
+            )
+            return self._simulate(
+                host,
+                domain,
+                error=f"crt.sh respondió con status {resp.status_code}",
+                resolved_from_ip=resolved_from_ip,
+            )
 
         try:
             entries: List[Dict] = resp.json()
         except ValueError:
             # crt.sh a veces devuelve un body vacío/no-JSON cuando no hay
             # resultados, en vez de "[]" -- se trata como 0 resultados, no error.
-            logger.info("crt.sh: respuesta no-JSON para %s, se asume sin resultados.", domain)
+            logger.info(
+                "crt.sh: respuesta no-JSON para %s, se asume sin resultados.", domain
+            )
             entries = []
 
         subdomains = set()
         for entry in entries:
-            for name in entry.get('name_value', '').split('\n'):
+            for name in entry.get("name_value", "").split("\n"):
                 name = name.strip().lower()
                 if name:
                     subdomains.add(name)
 
         return {
-            'host':              host,
-            'domain':            domain,
-            'available':         True,
-            'simulated':         False,
-            'subdomains':        sorted(subdomains),
-            'certificate_count': len(entries),
-            'permalink':         self._permalink(domain),
-            'resolved_from_ip':  resolved_from_ip,
-            'error':             None,
+            "host": host,
+            "domain": domain,
+            "available": True,
+            "simulated": False,
+            "subdomains": sorted(subdomains),
+            "certificate_count": len(entries),
+            "permalink": self._permalink(domain),
+            "resolved_from_ip": resolved_from_ip,
+            "error": None,
         }

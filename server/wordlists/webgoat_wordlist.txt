@@ -1,4 +1,4 @@
-# SecureScan — WebGoat specific wordlist
+# pentawark — WebGoat specific wordlist
 # Rutas de WebGoat (Spring Boot / Jetty) + actuator endpoints
 WebGoat
 WebGoat/login

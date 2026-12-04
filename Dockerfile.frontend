@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # ============================================================
-# SecureScan Pro — Dockerfile.frontend
+# PrntaWark — Dockerfile.frontend
 #
 # CORRECCIONES v4:
 #  1. BACKEND_URL=http://api:5000 baked en build — los rewrites de

@@ -1,8 +1,8 @@
 #!/bin/bash
 # ============================================================
-# PentaWark v3.0 — Verificación completa del sistema
+# PentaWark — Verificación completa del sistema
 # ============================================================
-echo "═══ PentaWark v3.0 — Verificación ═══"
+echo "═══ PentaWark — Verificación ═══"
 PASS=0; FAIL=0
 
 check() {
@@ -17,11 +17,11 @@ check() {
 
 echo ""
 echo "── Contenedores ──"
-check "securescan-api"       "docker compose ps api        | grep -q healthy"
-check "securescan-frontend"  "docker compose ps frontend   | grep -q healthy"
-check "securescan-redis"     "docker compose ps redis      | grep -q healthy"
-check "securescan-zap"       "docker compose ps zap        | grep -q Up"
-check "securescan-sqlmapapi" "docker compose ps sqlmapapi  | grep -q Up"
+check "pentawark-api"       "docker compose ps api        | grep -q healthy"
+check "pentawark-frontend"  "docker compose ps frontend   | grep -q healthy"
+check "pentawark-redis"     "docker compose ps redis      | grep -q healthy"
+check "pentawark-zap"       "docker compose ps zap        | grep -q Up"
+check "pentawark-sqlmapapi" "docker compose ps sqlmapapi  | grep -q Up"
 check "juice-shop"           "docker compose ps juice-shop | grep -q Up"
 check "dvwa"                 "docker compose ps dvwa       | grep -q Up"
 check "webgoat"              "docker compose ps webgoat    | grep -q Up"
@@ -45,7 +45,7 @@ check "WebGoat :3003"        "curl -sf -o /dev/null http://localhost:3003/WebGoa
 
 echo ""
 echo "── ZAP ──"
-check "ZAP API :8080"        "curl -sf 'http://localhost:8080/JSON/core/view/version/?apikey=${ZAP_API_KEY:-securescan-dev-key-2024}' | grep -q version"
+check "ZAP API :8080"        "curl -sf 'http://localhost:8080/JSON/core/view/version/?apikey=${ZAP_API_KEY:-pentawark-dev-key-2024}' | grep -q version"
 
 echo ""
 echo "── Herramientas dentro del contenedor API ──"

@@ -1,5 +1,5 @@
 """
-Escaneos programados (SecureScan Pro).
+Escaneos programados (pentawark Pro).
 
 Base para Celery Beat (ver PROMPT_MAESTRO sección 42). Un scan programado
 NO es un sistema paralelo: cuando le toca ejecutarse, crea exactamente el
@@ -28,37 +28,42 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Optional
 
-logger = logging.getLogger('securescan.scheduler')
+logger = logging.getLogger("pentawark.scheduler")
 
-_SCHEDULE_KEY_PREFIX = 'schedule:'
-_SCHEDULE_INDEX_KEY  = 'schedules:all'
+_SCHEDULE_KEY_PREFIX = "schedule:"
+_SCHEDULE_INDEX_KEY = "schedules:all"
 
-_VALID_FREQUENCIES = {'daily', 'weekly', 'monthly'}
+_VALID_FREQUENCIES = {"daily", "weekly", "monthly"}
 
 
 def _redis():
-    import app as securescan_app
-    return securescan_app.redis_client
+    import app as pentawark_app
+
+    return pentawark_app.redis_client
 
 
 def _key(schedule_id: str) -> str:
     return f"{_SCHEDULE_KEY_PREFIX}{schedule_id}"
 
 
-def _compute_next_run(frequency: str, hour: int, minute: int,
-                       day_of_week: Optional[int] = None,
-                       day_of_month: Optional[int] = None,
-                       after: Optional[datetime] = None) -> datetime:
+def _compute_next_run(
+    frequency: str,
+    hour: int,
+    minute: int,
+    day_of_week: Optional[int] = None,
+    day_of_month: Optional[int] = None,
+    after: Optional[datetime] = None,
+) -> datetime:
     """Calcula la próxima ejecución en UTC a partir de 'after' (o ahora)."""
     now = after or datetime.utcnow()
     candidate = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
 
-    if frequency == 'daily':
+    if frequency == "daily":
         if candidate <= now:
             candidate += timedelta(days=1)
         return candidate
 
-    if frequency == 'weekly':
+    if frequency == "weekly":
         dow = day_of_week if day_of_week is not None else now.weekday()
         days_ahead = (dow - candidate.weekday()) % 7
         candidate += timedelta(days=days_ahead)
@@ -66,7 +71,7 @@ def _compute_next_run(frequency: str, hour: int, minute: int,
             candidate += timedelta(days=7)
         return candidate
 
-    if frequency == 'monthly':
+    if frequency == "monthly":
         dom = day_of_month or now.day
         year, month = now.year, now.month
         while True:
@@ -90,28 +95,37 @@ def _compute_next_run(frequency: str, hour: int, minute: int,
     raise ValueError(f"Frecuencia no soportada: {frequency}")
 
 
-def create_schedule(target: str, options: dict, frequency: str, hour: int, minute: int,
-                     day_of_week: Optional[int] = None, day_of_month: Optional[int] = None) -> dict:
+def create_schedule(
+    target: str,
+    options: dict,
+    frequency: str,
+    hour: int,
+    minute: int,
+    day_of_week: Optional[int] = None,
+    day_of_month: Optional[int] = None,
+) -> dict:
     if frequency not in _VALID_FREQUENCIES:
-        raise ValueError(f"Frecuencia inválida: {frequency}. Use: {sorted(_VALID_FREQUENCIES)}")
+        raise ValueError(
+            f"Frecuencia inválida: {frequency}. Use: {sorted(_VALID_FREQUENCIES)}"
+        )
 
     schedule_id = str(uuid.uuid4())
     next_run = _compute_next_run(frequency, hour, minute, day_of_week, day_of_month)
 
     record = {
-        'id':            schedule_id,
-        'target':        target,
-        'options':       json.dumps(options or {}),
-        'frequency':     frequency,
-        'hour':          hour,
-        'minute':        minute,
-        'day_of_week':   day_of_week if day_of_week is not None else '',
-        'day_of_month':  day_of_month if day_of_month is not None else '',
-        'active':        '1',
-        'created_at':    datetime.utcnow().isoformat() + 'Z',
-        'last_run_at':   '',
-        'last_job_id':   '',
-        'next_run_at':   next_run.isoformat() + 'Z',
+        "id": schedule_id,
+        "target": target,
+        "options": json.dumps(options or {}),
+        "frequency": frequency,
+        "hour": hour,
+        "minute": minute,
+        "day_of_week": day_of_week if day_of_week is not None else "",
+        "day_of_month": day_of_month if day_of_month is not None else "",
+        "active": "1",
+        "created_at": datetime.utcnow().isoformat() + "Z",
+        "last_run_at": "",
+        "last_job_id": "",
+        "next_run_at": next_run.isoformat() + "Z",
     }
 
     r = _redis()
@@ -123,12 +137,20 @@ def create_schedule(target: str, options: dict, frequency: str, hour: int, minut
 
 def _deserialize(record: dict) -> dict:
     out = dict(record)
-    out['options']  = json.loads(record.get('options') or '{}')
-    out['active']   = record.get('active') == '1'
-    out['hour']     = int(record['hour'])
-    out['minute']   = int(record['minute'])
-    out['day_of_week']  = int(record['day_of_week']) if record.get('day_of_week') not in (None, '') else None
-    out['day_of_month'] = int(record['day_of_month']) if record.get('day_of_month') not in (None, '') else None
+    out["options"] = json.loads(record.get("options") or "{}")
+    out["active"] = record.get("active") == "1"
+    out["hour"] = int(record["hour"])
+    out["minute"] = int(record["minute"])
+    out["day_of_week"] = (
+        int(record["day_of_week"])
+        if record.get("day_of_week") not in (None, "")
+        else None
+    )
+    out["day_of_month"] = (
+        int(record["day_of_month"])
+        if record.get("day_of_month") not in (None, "")
+        else None
+    )
     return out
 
 
@@ -148,14 +170,14 @@ def list_schedules() -> list:
         s = get_schedule(sid)
         if s:
             out.append(s)
-    return sorted(out, key=lambda s: s.get('created_at', ''))
+    return sorted(out, key=lambda s: s.get("created_at", ""))
 
 
 def set_active(schedule_id: str, active: bool) -> Optional[dict]:
     r = _redis()
     if not r.exists(_key(schedule_id)):
         return None
-    r.hset(_key(schedule_id), 'active', '1' if active else '0')
+    r.hset(_key(schedule_id), "active", "1" if active else "0")
     return get_schedule(schedule_id)
 
 
@@ -174,47 +196,56 @@ def run_due_schedules() -> int:
 
     Devuelve cuántas programaciones se ejecutaron en esta pasada.
     """
-    import app as securescan_app
+    import app as pentawark_app
 
     now = datetime.utcnow()
     executed = 0
 
     for schedule in list_schedules():
-        if not schedule['active']:
+        if not schedule["active"]:
             continue
-        next_run_at = schedule.get('next_run_at')
+        next_run_at = schedule.get("next_run_at")
         if not next_run_at:
             continue
         try:
-            next_run_dt = datetime.fromisoformat(next_run_at.replace('Z', ''))
+            next_run_dt = datetime.fromisoformat(next_run_at.replace("Z", ""))
         except ValueError:
-            logger.warning("next_run_at inválido en schedule %s: %s", schedule['id'], next_run_at)
+            logger.warning(
+                "next_run_at inválido en schedule %s: %s", schedule["id"], next_run_at
+            )
             continue
 
         if next_run_dt > now:
             continue
 
         try:
-            job_id, _body, _status = securescan_app._launch_scan_job(
-                target=schedule['target'],
-                options=schedule['options'],
-                created_by='scheduler',
+            job_id, _body, _status = pentawark_app._launch_scan_job(
+                target=schedule["target"],
+                options=schedule["options"],
+                created_by="scheduler",
             )
-            logger.info("Schedule %s disparó job %s", schedule['id'], job_id)
+            logger.info("Schedule %s disparó job %s", schedule["id"], job_id)
         except Exception as e:
-            logger.error("Fallo al ejecutar schedule %s: %s", schedule['id'], e)
-            job_id = ''
+            logger.error("Fallo al ejecutar schedule %s: %s", schedule["id"], e)
+            job_id = ""
 
         new_next_run = _compute_next_run(
-            schedule['frequency'], schedule['hour'], schedule['minute'],
-            schedule['day_of_week'], schedule['day_of_month'], after=now,
+            schedule["frequency"],
+            schedule["hour"],
+            schedule["minute"],
+            schedule["day_of_week"],
+            schedule["day_of_month"],
+            after=now,
         )
         r = _redis()
-        r.hset(_key(schedule['id']), mapping={
-            'last_run_at': now.isoformat() + 'Z',
-            'last_job_id': job_id,
-            'next_run_at': new_next_run.isoformat() + 'Z',
-        })
+        r.hset(
+            _key(schedule["id"]),
+            mapping={
+                "last_run_at": now.isoformat() + "Z",
+                "last_job_id": job_id,
+                "next_run_at": new_next_run.isoformat() + "Z",
+            },
+        )
         executed += 1
 
     return executed

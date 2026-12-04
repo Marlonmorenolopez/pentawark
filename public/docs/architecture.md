@@ -1,4 +1,4 @@
-# PentaWark v3.0 - Architecture
+# PentaWark - Architecture
 
 ## Overview
 
@@ -40,6 +40,7 @@ PentaWark is a comprehensive web security scanning platform built with a modern 
 ## Frontend Architecture
 
 ### Technology Stack
+
 - **Framework**: Next.js 16 with App Router
 - **Language**: TypeScript 5.8
 - **Styling**: Tailwind CSS 4.0
@@ -47,6 +48,7 @@ PentaWark is a comprehensive web security scanning platform built with a modern 
 - **State**: React Context + SWR
 
 ### Key Components
+
 1. **ScanForm**: URL input with validation
 2. **ScanProgress**: Real-time progress tracking
 3. **ResultsDashboard**: Vulnerability visualization
@@ -55,12 +57,14 @@ PentaWark is a comprehensive web security scanning platform built with a modern 
 ## Backend Architecture
 
 ### Technology Stack
+
 - **Runtime**: Python 3.12+
 - **Framework**: Flask 3.x with async support
 - **Validation**: Pydantic v2
 - **Security**: Flask-CORS, Flask-Limiter
 
 ### Module Structure
+
 ```
 server/
 ├── app.py              # Main application entry
