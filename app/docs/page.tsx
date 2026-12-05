@@ -1,6 +1,6 @@
 "use client";
-// app/docs/page.tsx — PentaWark 
-// Pestaña "Proyecto de Grado" con visor Markdown completo integrado
+// app/docs/page.tsx — Visor documental de PentaWark
+// Documentación técnica, arquitectura, API y desarrollo
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import {
@@ -13,11 +13,9 @@ import {
   ExternalLink,
   Shield,
   X,
-  GraduationCap,
   ScrollText,
   Scale,
   Rocket,
-  Presentation,
   ChevronDown,
   ChevronUp,
   BookMarked,
@@ -27,7 +25,7 @@ import {
   List,
 } from "lucide-react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -215,6 +213,9 @@ const MARKDOWN_STYLES = `
 
 // ─── Metadatos de los 4 documentos ──────────────────────────────────────────
 
+
+// ─── Metadatos de los 5 documentos oficiales de PentaWark ───────────────
+
 const PROJECT_DOCS = [
   {
     id: "technical",
@@ -222,16 +223,31 @@ const PROJECT_DOCS = [
     icon: BookMarked,
     color: "#00e5a0",
     badge: "Técnico",
+    badgeEn: "Technical",
     title: "Documentación Técnica Completa",
-    subtitle: "Arquitectura · Módulos · API · Stack tecnológico",
+    titleEn: "Complete Technical Documentation",
+    subtitle: "Arquitectura · Módulos · Skills · Infraestructura",
+    subtitleEn: "Architecture · Modules · Skills · Infrastructure",
     description:
-      "Arquitectura en 3 capas, pipeline de 11 pasos, los 11 módulos de seguridad, API REST, infraestructura Docker, sistema de puntuación y las ~24.000 líneas de código del proyecto.",
-    stats: [
-      { label: "Secciones", value: "18" },
-      { label: "Líneas código", value: "23.902" },
-      { label: "Herramientas", value: "11" },
-      { label: "Servicios", value: "10" },
-    ],
+      "Documentación principal de PentaWark: arquitectura, módulos funcionales, catálogo y ejecución de Skills, flujo de Pentesting, API, infraestructura Docker, configuración y mantenimiento.",
+    descriptionEn:
+      "PentaWark's main documentation: architecture, functional modules, Skills catalog and execution, Pentesting workflow, API, Docker infrastructure, configuration, and maintenance.",
+  },
+  {
+    id: "deployment",
+    file: "GUIA_DESPLIEGUE_PentaWark.md",
+    icon: Rocket,
+    color: "#ffb800",
+    badge: "Despliegue",
+    badgeEn: "Deployment",
+    title: "Guía de Despliegue",
+    titleEn: "Deployment Guide",
+    subtitle: "Instalación · Configuración · Docker · Diagnóstico",
+    subtitleEn: "Installation · Configuration · Docker · Troubleshooting",
+    description:
+      "Procedimientos de instalación y operación de PentaWark, servicios Docker, variables de entorno, puertos, configuración y solución de problemas.",
+    descriptionEn:
+      "Installation and operation procedures for PentaWark, Docker services, environment variables, ports, configuration, and troubleshooting.",
   },
   {
     id: "ethics",
@@ -239,52 +255,50 @@ const PROJECT_DOCS = [
     icon: Scale,
     color: "#3b9fff",
     badge: "Legal",
+    badgeEn: "Legal",
     title: "Ética y Legalidad",
-    subtitle: "Marco legal colombiano · Uso responsable",
+    titleEn: "Ethics and Legal Compliance",
+    subtitle: "Autorización · Privacidad · Uso responsable",
+    subtitleEn: "Authorization · Privacy · Responsible Use",
     description:
-      "Ley 1273 de 2009, controles técnicos programados en el código, usos autorizados y no autorizados, divulgación responsable y estándares internacionales EC-Council, (ISC)², OWASP y NIST.",
-    stats: [
-      { label: "Secciones", value: "14" },
-      { label: "Arts. legales", value: "8+" },
-      { label: "Controles", value: "12" },
-      { label: "Estándares", value: "6" },
-    ],
+      "Marco de autorización, límites operativos, protección de datos, trazabilidad, divulgación responsable y consideraciones legales para Colombia.",
+    descriptionEn:
+      "Framework covering authorization, operational boundaries, data protection, traceability, responsible disclosure, and legal considerations for Colombia.",
   },
   {
-    id: "deployment",
-    file: "GUIA_DESPLIEGUE_pentawark_PRO_v5.md",
-    icon: Rocket,
-    color: "#ffb800",
-    badge: "Despliegue",
-    title: "Guía de Despliegue Completa",
-    subtitle: "Linux · Windows 11 · Paso a paso",
+    id: "api",
+    file: "api.md",
+    icon: FileText,
+    color: "#a78bfa",
+    badge: "API",
+    badgeEn: "API",
+    title: "Referencia de API REST",
+    titleEn: "REST API Reference",
+    subtitle: "Endpoints · Autenticación · Contratos",
+    subtitleEn: "Endpoints · Authentication · Contracts",
     description:
-      "Instalación paso a paso en Kali Linux, Ubuntu y Windows 11. Incluye configuración del .env, instalación automática con start.sh y solución a los 10 problemas más frecuentes.",
-    stats: [
-      { label: "Secciones", value: "18" },
-      { label: "SOs", value: "5" },
-      { label: "Bugs doc.", value: "35+" },
-      { label: "Comandos", value: "60+" },
-    ],
+      "Referencia de las rutas de la API Flask, URL base, autenticación y relación con la especificación OpenAPI del backend.",
+    descriptionEn:
+      "Reference for Flask API routes, base URL, authentication, and their relationship with the backend OpenAPI specification.",
   },
   {
-    id: "presentation",
-    file: "PRESENTACION_PROYECTO_GRADO.md",
-    icon: Presentation,
-    color: "#ff6b2b",
-    badge: "Grado",
-    title: "Presentación del Proyecto de Grado",
-    subtitle: "19 diapositivas · Notas del orador · 25-30 min",
+    id: "adding-skill",
+    file: "adding-a-skill.md",
+    icon: Code2,
+    color: "#22d3ee",
+    badge: "Desarrollo",
+    badgeEn: "Development",
+    title: "Guía para agregar una Skill",
+    titleEn: "Guide to Adding a Skill",
+    subtitle: "Registro · Ejecución · Integración · Pruebas",
+    subtitleEn: "Registration · Execution · Integration · Testing",
     description:
-      "Material completo de presentación del proyecto. 19 diapositivas con contenido de pantalla y notas del orador, más 7 preguntas frecuentes con respuestas.",
-    stats: [
-      { label: "Diapositivas", value: "19" },
-      { label: "Duración", value: "25-30m" },
-      { label: "Preguntas", value: "7" },
-      { label: "Competencias", value: "9" },
-    ],
+      "Procedimiento para incorporar nuevas capacidades, diferenciando el catálogo de Skills de su integración y ejecución real en el backend.",
+    descriptionEn:
+      "Procedure for adding new capabilities, distinguishing the Skills catalog from their actual backend integration and execution.",
   },
 ];
+
 
 // ─── Visor de documento Markdown ─────────────────────────────────────────────
 
@@ -295,6 +309,15 @@ function MarkdownViewer({
   doc: (typeof PROJECT_DOCS)[0];
   onClose: () => void;
 }) {
+  // Detectar el idioma seleccionado en PentaWark
+  const locale = useLocale();
+
+  // Seleccionar automáticamente el documento correspondiente
+  const localizedFile =
+    locale === "en"
+      ? doc.file.replace(/\.md$/, ".en.md")
+      : doc.file;
+
   const [content, setContent] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -307,10 +330,13 @@ function MarkdownViewer({
   useEffect(() => {
     setLoading(true);
     setError(null);
-    fetch(`/docs/${doc.file}`)
+    fetch(`/docs/${localizedFile}`)
       .then((r) => {
-        if (!r.ok)
-          throw new Error(`No se pudo cargar el documento (${r.status})`);
+        if (!r.ok) {
+          throw new Error(
+            `No se pudo cargar el documento /public/docs/${localizedFile} (HTTP ${r.status})`
+          );
+        }
         return r.text();
       })
       .then((text) => {
@@ -334,7 +360,7 @@ function MarkdownViewer({
         setError(e.message);
         setLoading(false);
       });
-  }, [doc.file]);
+  }, [localizedFile]);
 
   const html = useMemo(
     () => (content ? parseMarkdown(content) : ""),
@@ -500,7 +526,20 @@ function DocCard({
   onOpen: () => void;
   variants: import("framer-motion").Variants;
 }) {
+  const locale = useLocale();
   const Icon = doc.icon;
+
+  const localizedFile =
+    locale === "en"
+      ? doc.file.replace(/\.md$/, ".en.md")
+      : doc.file;
+
+  const badgeText = locale === "en" ? doc.badgeEn : doc.badge;
+  const titleText = locale === "en" ? doc.titleEn : doc.title;
+  const subtitleText = locale === "en" ? doc.subtitleEn : doc.subtitle;
+  const descriptionText =
+    locale === "en" ? doc.descriptionEn : doc.description;
+  const openText = locale === "en" ? "Read" : "Leer";
 
   return (
     <motion.div variants={variants}>
@@ -531,59 +570,35 @@ function DocCard({
               className="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest"
               style={{ background: `${doc.color}18`, color: doc.color }}
             >
-              {doc.badge}
+              {badgeText}
             </span>
             <h3 className="mt-1 font-mono text-[0.92rem] font-bold leading-tight text-foreground">
-              {doc.title}
+              {titleText}
             </h3>
             <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-              {doc.subtitle}
+              {subtitleText}
             </p>
           </div>
         </div>
 
         {/* Descripción */}
         <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">
-          {doc.description}
+          {descriptionText}
         </p>
-
-        {/* Stats */}
-        <div className="mt-4 grid grid-cols-4 gap-2">
-          {doc.stats.map((s) => (
-            <div
-              key={s.label}
-              className="rounded-lg p-2 text-center"
-              style={{
-                background: `${doc.color}0d`,
-                border: `1px solid ${doc.color}20`,
-              }}
-            >
-              <p
-                className="font-mono text-base font-bold"
-                style={{ color: doc.color }}
-              >
-                {s.value}
-              </p>
-              <p className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground">
-                {s.label}
-              </p>
-            </div>
-          ))}
-        </div>
 
         {/* Botón abrir */}
         <div className="mt-4 flex items-center justify-between border-t border-[hsl(var(--border))] pt-3">
           <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
             <ScrollText className="h-3.5 w-3.5" />
             <code className="text-[var(--cyber-accent)]">
-              /public/docs/{doc.file}
+              /docs/{localizedFile}
             </code>
           </span>
           <span
             className="flex items-center gap-1 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition-colors"
             style={{ background: `${doc.color}18`, color: doc.color }}
           >
-            Leer
+            {openText}
             <ChevronRight className="h-3.5 w-3.5" />
           </span>
         </div>
@@ -592,51 +607,159 @@ function DocCard({
   );
 }
 
+
 // ─── Datos de herramientas / API / arquitectura (sin cambios) ────────────────
 
-function getApiEndpoints(t: TFunc) {
+
+type ApiEndpoint = {
+  method: "GET" | "POST";
+  endpoint: string;
+  description: string;
+  body?: string;
+  response?: string;
+  params?: string;
+};
+
+function getApiEndpoints(t: TFunc): ApiEndpoint[] {
   return [
+    {
+      method: "GET",
+      endpoint: "/api/health",
+      description: t("docs.endpointHealthDesc"),
+    },
+    {
+      method: "GET",
+      endpoint: "/api/openapi.yaml",
+      description: t("docs.endpointOpenApiDesc"),
+    },
     {
       method: "POST",
       endpoint: "/api/scan",
-      description: t("docs.endpoint1Desc"),
-      body: '{ "target": "https://example.com", "options": { "tools": {...} } }',
+      description: t("docs.endpointScanDesc"),
+      body: '{ "target": "http://juice-shop:3000", "options": {} }',
     },
     {
       method: "GET",
-      endpoint: "/api/scan/:jobId/status",
-      description: t("docs.endpoint2Desc"),
-      response: '{ "status": "running", "steps": [...], "progress": 45 }',
+      endpoint: "/api/scan/:scan_id/status",
+      description: t("docs.endpointScanStatusDesc"),
     },
     {
       method: "GET",
-      endpoint: "/api/scan/:scanId/report",
-      description: t("docs.endpoint3Desc"),
-      params: "format=html|pdf|json|csv",
+      endpoint: "/api/scan/:scan_id/findings",
+      description: t("docs.endpointFindingsDesc"),
+    },
+    {
+      method: "GET",
+      endpoint: "/api/scan/:scan_id/report",
+      description: t("docs.endpointReportDesc"),
+      params: "format=html|json|pdf|csv",
+    },
+    {
+      method: "POST",
+      endpoint: "/api/footprint",
+      description: t("docs.endpointFootprintDesc"),
+      body: '{ "target": "example.com", "options": {} }',
+    },
+    {
+      method: "POST",
+      endpoint: "/api/code-scan",
+      description: t("docs.endpointCodeScanDesc"),
+      body: '{ "repo_url": "https://github.com/organizacion/repositorio" }',
+    },
+    {
+      method: "GET",
+      endpoint: "/api/code-scan/:scan_id/status",
+      description: t("docs.endpointCodeStatusDesc"),
+    },
+    {
+      method: "POST",
+      endpoint: "/api/osint/email-breach",
+      description: t("docs.endpointEmailBreachDesc"),
+      body: '{ "email": "usuario@example.com" }',
+    },
+    {
+      method: "POST",
+      endpoint: "/api/osint/username-search",
+      description: t("docs.endpointUsernameDesc"),
+      body: '{ "username": "usuario" }',
+    },
+    {
+      method: "POST",
+      endpoint: "/api/osint/username-deep",
+      description: t("docs.endpointUsernameDeepDesc"),
+      body: '{ "username": "usuario" }',
+    },
+    {
+      method: "POST",
+      endpoint: "/api/osint/domain-harvest",
+      description: t("docs.endpointDomainHarvestDesc"),
+      body: '{ "domain": "example.com" }',
+    },
+    {
+      method: "GET",
+      endpoint: "/api/osint/history",
+      description: t("docs.endpointOsintHistoryDesc"),
     },
     {
       method: "GET",
       endpoint: "/api/history",
-      description: t("docs.endpoint4Desc"),
-      response: '{ "scans": [...], "total": 25 }',
+      description: t("docs.endpointHistoryDesc"),
+    },
+    {
+      method: "GET",
+      endpoint: "/api/schedules",
+      description: t("docs.endpointSchedulesDesc"),
+    },
+    {
+      method: "GET",
+      endpoint: "/api/dashboard/stats",
+      description: t("docs.endpointDashboardDesc"),
+    },
+    {
+      method: "GET",
+      endpoint: "/api/lab/status",
+      description: t("docs.endpointLabStatusDesc"),
     },
   ];
 }
 
+
+
 function getArchSteps(t: TFunc) {
   return [
-    { step: 1, name: "Wappalyzer", desc: t("docs.archStep1") },
-    { step: 2, name: "Nmap", desc: t("docs.archStep2") },
-    { step: 3, name: "Patator", desc: t("docs.archStep3") },
-    { step: 4, name: "Metasploit", desc: t("docs.archStep4") },
-    { step: 5, name: "ffuf", desc: t("docs.archStep5") },
-    { step: 6, name: "Gobuster", desc: t("docs.archStep6") },
-    { step: 7, name: "OWASP ZAP", desc: t("docs.archStep7") },
-    { step: 8, name: "Nuclei", desc: t("docs.archStep8") },
-    { step: 9, name: "SQLMap", desc: t("docs.archStep9") },
-    { step: 10, name: "Searchsploit", desc: t("docs.archStep10") },
+    {
+      step: 1,
+      name: t("docs.archLayer1"),
+      desc: t("docs.archLayer1Desc"),
+    },
+    {
+      step: 2,
+      name: t("docs.archLayer2"),
+      desc: t("docs.archLayer2Desc"),
+    },
+    {
+      step: 3,
+      name: t("docs.archLayer3"),
+      desc: t("docs.archLayer3Desc"),
+    },
+    {
+      step: 4,
+      name: t("docs.archLayer4"),
+      desc: t("docs.archLayer4Desc"),
+    },
+    {
+      step: 5,
+      name: t("docs.archLayer5"),
+      desc: t("docs.archLayer5Desc"),
+    },
+    {
+      step: 6,
+      name: t("docs.archLayer6"),
+      desc: t("docs.archLayer6Desc"),
+    },
   ];
 }
+
 
 // ─── Página principal ─────────────────────────────────────────────────────────
 
@@ -706,8 +829,8 @@ export default function DocsPage() {
                 },
                 {
                   value: "project",
-                  icon: GraduationCap,
-                  label: "Proyecto de Grado",
+                  icon: ScrollText,
+                  label: "Documentación",
                 },
               ].map((tab) => (
                 <TabsTrigger
@@ -994,7 +1117,7 @@ const poll = async () => {
                           <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
                             <li>Python 3.11 + Flask + Gunicorn</li>
                             <li>Redis 7 para resultados</li>
-                            <li>10 servicios Docker</li>
+                            <li>12 servicios Docker configurados en Compose</li>
                           </ul>
                         </div>
                       </div>
@@ -1009,28 +1132,205 @@ const poll = async () => {
               >
                 <CyberPanel title={t("docs.fileStructureTitle")}>
                   <pre className="overflow-x-auto rounded-lg bg-[hsl(var(--muted))]/40 p-4 font-mono text-sm text-foreground">
-                    {`pentawark-pro/
-├── app/                    # Next.js 16 App Router
-│   ├── scanner/           # Scanner principal
-│   ├── history/           # Historial de scans
-│   ├── lab/               # Laboratorio Docker
-│   └── docs/              # Documentación
-├── server/                # Backend Python
-│   ├── app.py            # Flask API (1.068 líneas)
-│   ├── modules/          # 11 herramientas
-│   │   ├── orchestrator.py    (1.234 líneas)
-│   │   ├── injection_scanner.py (1.720 líneas)
-│   │   └── ...
-│   └── utils/
-│       ├── scoring.py    # Puntuación 0-100
-│       └── reporter.py   # HTML/PDF/JSON/CSV
-└── docker-compose.yml     # 10 servicios`}
+                    
+{`pentawark/
+│
+├── .vscode/                          # Configuración de desarrollo
+│
+├── app/                              # Frontend Next.js 16 / React 19
+│   ├── api/
+│   │   └── docs/
+│   │       └── [slug]/
+│   │           └── route.ts          # API documental
+│   │
+│   ├── code-scan/                    # Seguridad de código
+│   ├── dashboard/                    # Panel principal
+│   ├── docs/                         # Visor de documentación
+│   ├── footprint/                    # Huella Digital
+│   ├── history/
+│   │   ├── compare/                  # Comparación de análisis
+│   │   ├── timeline/                 # Línea de tiempo
+│   │   └── page.tsx
+│   ├── lab/                          # Laboratorios de seguridad
+│   ├── osint/                        # Inteligencia de fuentes abiertas
+│   ├── scanner/                      # Pentesting
+│   ├── schedules/                    # Análisis programados
+│   ├── settings/
+│   │   ├── notifications/            # Notificaciones
+│   │   └── page.tsx
+│   ├── api/                          # Rutas API adicionales
+│   ├── globals.css
+│   ├── layout.tsx
+│   ├── not-found.tsx
+│   └── page.tsx
+│
+├── components/                       # Componentes React reutilizables
+│   ├── code-scan/                    # Componentes de seguridad de código
+│   ├── cyber/                        # Componentes visuales de ciberseguridad
+│   ├── footprint/                    # Componentes de Huella Digital
+│   ├── results/
+│   │   └── intel/                    # Paneles de inteligencia
+│   ├── ui/                           # Componentes de interfaz
+│   ├── header.tsx
+│   ├── language-switcher.tsx
+│   ├── page-transition.tsx
+│   ├── report-download-modal.tsx
+│   ├── results-dashboard.tsx
+│   ├── scan-form.tsx
+│   └── scan-progress.tsx
+│
+├── i18n/                             # Internacionalización
+│   ├── request.ts
+│   └── routing.ts
+│
+├── lib/                              # Lógica compartida del frontend
+│   ├── api-client.ts
+│   ├── crypto-format.ts
+│   ├── footprint-context.tsx
+│   ├── home-mock-data.ts
+│   ├── motion.ts
+│   ├── nav-config.tsx
+│   ├── nav-i18n.ts
+│   ├── scan-context.tsx
+│   ├── scan-extractors.ts
+│   ├── skills.ts                     # Catálogo de Skills
+│   ├── tool-docs.ts                  # Documentación de herramientas
+│   ├── utils.ts
+│   └── validators.ts
+│
+├── logs/                             # Registros de validación
+│
+├── messages/                         # Traducciones
+│   ├── en.json
+│   └── es.json
+│
+├── public/                           # Recursos estáticos
+│   └── docs/                         # Documentación oficial
+│       ├── DOCUMENTACION_TECNICA_COMPLETA.md
+│       ├── GUIA_DESPLIEGUE_PentaWark.md
+│       ├── ETICA_Y_LEGALIDAD.md
+│       ├── api.md
+│       └── adding-a-skill.md
+│
+├── scripts/                          # Scripts auxiliares
+│   └── check-skills.mjs
+│
+├── server/                           # Backend Python / Flask
+│   │
+│   ├── modules/                      # Módulos funcionales independientes
+│   │   │
+│   │   ├── pentesting/               # Pruebas de penetración
+│   │   │   ├── ffuf.py
+│   │   │   ├── gobuster.py
+│   │   │   ├── graphql_cop_scanner.py
+│   │   │   ├── injection_scanner.py
+│   │   │   ├── interactsh_client.py
+│   │   │   ├── jwt_tool_scanner.py
+│   │   │   ├── metasploit.py
+│   │   │   ├── nmap_scanner.py
+│   │   │   ├── nuclei.py
+│   │   │   ├── orchestrator.py
+│   │   │   ├── patator.py
+│   │   │   ├── searchsploit.py
+│   │   │   ├── sqlmap.py
+│   │   │   ├── testssl_scanner.py
+│   │   │   ├── wappalyzer.py
+│   │   │   └── zap_scanner.py
+│   │   │
+│   │   ├── huella_digital/           # Análisis de exposición digital
+│   │   │   ├── abuseipdb.py
+│   │   │   ├── crtsh.py
+│   │   │   ├── dnstwist.py
+│   │   │   ├── intel_common.py
+│   │   │   ├── orchestrator.py
+│   │   │   ├── safebrowsing.py
+│   │   │   ├── shodan.py
+│   │   │   ├── testssl.py
+│   │   │   └── virustotal.py
+│   │   │
+│   │   ├── osint/                    # Inteligencia de fuentes abiertas
+│   │   │   ├── breach_checker.py
+│   │   │   ├── sherlock_runner.py
+│   │   │   ├── theharvester_runner.py
+│   │   │   └── username_search.py
+│   │   │
+│   │   ├── code_security/            # Análisis de seguridad del código
+│   │   │   ├── crypto_inspector/
+│   │   │   ├── backdoor_scanner.py
+│   │   │   ├── dependency_check.py
+│   │   │   ├── dependency_scanner.py
+│   │   │   ├── gitleaks_scanner.py
+│   │   │   ├── orchestrator.py
+│   │   │   ├── secret_utils.py
+│   │   │   ├── secrets_scanner.py
+│   │   │   ├── semgrep_scanner.py
+│   │   │   ├── source_fetcher.py
+│   │   │   ├── trivy_scanner.py
+│   │   │   └── trufflehog_scanner.py
+│   │   │
+│   │   └── common/                   # Funcionalidades compartidas
+│   │       └── circuit_breaker.py
+│   │
+│   ├── locales/                      # Traducciones del backend
+│   │   ├── en.json
+│   │   └── es.json
+│   │
+│   ├── scripts/                      # Scripts del backend
+│   ├── tests/                        # Pruebas automatizadas
+│   ├── utils/                        # Utilidades y reportes
+│   │   ├── i18n_backend.py
+│   │   ├── reporter.py
+│   │   └── scoring.py
+│   │
+│   ├── wordlists/                    # Listas para laboratorios
+│   │   ├── dvwa_wordlist.txt
+│   │   └── webgoat_wordlist.txt
+│   │
+│   ├── app.py                        # Punto de entrada Flask
+│   ├── celery_app.py                 # Configuración Celery
+│   ├── comparison.py                 # Comparación de resultados
+│   ├── findings.py                   # Gestión de hallazgos
+│   ├── job_executor.py               # Ejecución de trabajos
+│   ├── notifications.py              # Notificaciones
+│   ├── openapi.yaml                  # Especificación API
+│   ├── osint_cache.py                # Caché OSINT
+│   ├── remediation.py                # Remediación
+│   ├── remediation_store.py          # Almacenamiento de remediaciones
+│   ├── scheduler.py                  # Programación de tareas
+│   ├── skill_execution_registry.py   # Registro de ejecución
+│   ├── skill_executor.py             # Ejecutor de Skills
+│   ├── tasks.py                      # Tareas asíncronas
+│   ├── requirements.txt              # Dependencias Python
+│   └── Dockerfile                    # Imagen del backend
+│
+├── .dockerignore
+├── .env.example                      # Variables de entorno de ejemplo
+├── .gitignore
+├── AUDIT.md                          # Auditoría general
+├── AUDIT_PENTESTING.md               # Auditoría de Pentesting
+├── components.json                   # Configuración de componentes
+├── docker-compose.yml                # Orquestación de servicios
+├── Dockerfile.frontend               # Imagen del frontend
+├── global.d.ts                       # Tipos globales
+├── next-env.d.ts                     # Tipos Next.js
+├── next.config.mjs                   # Configuración Next.js
+├── package.json                      # Dependencias Node.js
+├── package-lock.json
+├── pnpm-lock.yaml
+├── postcss.config.js
+├── proxy.ts
+├── requirements.txt
+├── start.sh                          # Inicio del proyecto
+├── tailwind.config.ts
+├── tsconfig.json                     # Configuración TypeScript
+├── verify.sh                         # Verificación
+└── verify_Pentawark.sh               # Verificación PentaWark`}
                   </pre>
                 </CyberPanel>
               </motion.div>
             </TabsContent>
 
-            {/* ── TAB: Proyecto de Grado (con visor Markdown) ──────────── */}
+            {/* ── TAB: Documentación oficial de PentaWark ─────────────── */}
             <TabsContent value="project" className="space-y-6">
               <AnimatePresence mode="wait">
                 {activeDoc ? (
@@ -1049,82 +1349,46 @@ const poll = async () => {
                     exit={{ opacity: 0 }}
                     className="space-y-6"
                   >
-                    {/* Banner */}
+                    
+                    {/* Banner de documentación oficial */}
                     <div className="relative overflow-hidden rounded-xl border border-[var(--cyber-accent)]/30 bg-[rgba(var(--cyber-accent-rgb),0.05)] p-6">
                       <div
                         className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-10"
                         style={{
-                          background:
-                            "radial-gradient(circle, #00e5a0, transparent)",
+                          background: "radial-gradient(circle, #00e5a0, transparent)",
                         }}
                       />
+
                       <div className="relative flex flex-wrap items-center gap-4">
                         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--cyber-accent-rgb),0.15)]">
-                          <GraduationCap className="h-7 w-7 text-[var(--cyber-accent)]" />
+                          <BookOpen className="h-7 w-7 text-[var(--cyber-accent)]" />
                         </div>
+
                         <div className="min-w-0 flex-1">
                           <h2 className="font-mono text-lg font-bold text-foreground">
-                            Documentación del Proyecto de Grado
+                            Documentación oficial de PentaWark
                           </h2>
-                          <p className="mt-0.5 text-sm text-muted-foreground">
-                            PentaWark · Cybersecurity · Ethical Hacking ·
-                            Digital Intelligence
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            Arquitectura técnica · Despliegue · API REST ·
+                            Ética y legalidad · Desarrollo de Skills
                           </p>
                         </div>
+
                         <div className="flex flex-wrap gap-2">
                           <CyberBadge
                             type="info"
-                            label="4 documentos"
+                            label="5 documentos oficiales"
                             size="sm"
                           />
-                          <CyberBadge type="low" label="v5.0.0" size="sm" />
+                          <CyberBadge
+                            type="low"
+                            label="Markdown"
+                            size="sm"
+                          />
                         </div>
                       </div>
-
-                      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {[
-                          {
-                            label: "Líneas de código",
-                            value: "23.902",
-                            color: "#00e5a0",
-                          },
-                          {
-                            label: "Herramientas",
-                            value: "11",
-                            color: "#3b9fff",
-                          },
-                          {
-                            label: "Bugs resueltos",
-                            value: "35+",
-                            color: "#ffb800",
-                          },
-                          {
-                            label: "Servicios Docker",
-                            value: "10",
-                            color: "#ff6b2b",
-                          },
-                        ].map((s) => (
-                          <div
-                            key={s.label}
-                            className="rounded-lg border p-3 text-center"
-                            style={{
-                              borderColor: `${s.color}30`,
-                              background: `${s.color}0a`,
-                            }}
-                          >
-                            <p
-                              className="font-mono text-xl font-bold"
-                              style={{ color: s.color }}
-                            >
-                              {s.value}
-                            </p>
-                            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
-                              {s.label}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
                     </div>
+
 
                     {/* Nota sobre los archivos */}
                     <div className="flex items-start gap-3 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4">

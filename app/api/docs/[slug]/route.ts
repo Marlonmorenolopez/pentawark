@@ -5,13 +5,13 @@ import { existsSync } from 'fs'
 
 const DOCS_DIR = join(process.cwd(), 'public', 'docs')
 
+
 const ALLOWED_FILES = [
-  'architecture.md',
-  'tools.md',
-  'security.md',
+  'DOCUMENTACION_TECNICA_COMPLETA.md',
+  'GUIA_DESPLIEGUE_PentaWark.md',
+  'ETICA_Y_LEGALIDAD.md',
   'api.md',
-  'deployment.md',
-  'contributing.md',
+  'adding-a-skill.md',
 ]
 
 export async function GET(

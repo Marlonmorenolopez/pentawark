@@ -28,21 +28,17 @@ const nextConfig = {
 
   // Rewrites para proxy al backend Python
   async rewrites() {
-    const backendUrl = process.env.BACKEND_URL || 'http://localhost:5000'
+  const backendUrl = process.env.BACKEND_URL || 'http://localhost:5000'
 
-    return [
-      // IMPORTANTE: Tus endpoints reales del backend son:
-      // GET  /api/health          -> Health check
-      // POST /api/scan            -> Iniciar scan
-      // GET  /api/scan/:id/status -> Estado del scan
-      // GET  /api/history         -> Historial
-      // GET  /api/config          -> Configuración
+  return {
+    fallback: [
       {
         source: '/api/:path*',
         destination: `${backendUrl}/api/:path*`,
       },
-    ]
-  },
+    ],
+  }
+},
 
   // Headers de seguridad
   async headers() {

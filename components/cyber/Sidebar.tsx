@@ -34,7 +34,7 @@ import {
   type CyberColor,
 } from "@/lib/nav-config";
 import { useNavLabel, useLeafLabel } from "@/lib/nav-i18n";
-import { pentawarkIcon } from "@/components/tool-icons";
+import { pentawarkIcon as PentawarkIcon } from "@/components/tool-icons";
 
 // Un href está activo si la ruta coincide o cuelga de él. Con `exact` solo
 // coincide la ruta exacta (ej. /settings NO debe activarse en
@@ -282,7 +282,7 @@ export function Sidebar() {
             rail && "lg:justify-center lg:px-0",
           )}
         >
-          <pentawarkIcon className="h-7 w-7 shrink-0" />
+          <PentawarkIcon className="h-7 w-7 shrink-0" />
           {!rail && (
             <div className="flex flex-col leading-tight lg:group-data-[collapsed=false]:flex">
               <span className="font-mono text-sm font-semibold">PentaWark</span>

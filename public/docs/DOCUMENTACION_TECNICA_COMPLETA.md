@@ -1,1357 +1,690 @@
-# DOCUMENTACIÓN TÉCNICA COMPLETA
+# PentaWark — Documentación técnica completa
 
-## PentaWark — Plataforma Automatizada de Análisis de Seguridad Web
+**Plataforma modular de ciberseguridad, pentesting autorizado, OSINT, huella digital y análisis de código**  
+**Versión declarada del paquete:** 5.0.0  
+**Fecha de revisión documental:** 4 de diciembre de 2026  
+**Base de revisión:** código fuente y configuración incluidos en el ZIP de PentaWark recibido para esta auditoría. La copia local del repositorio puede contener cambios posteriores.
 
-**Autor:** 
-**Programa:** 
-**Versión del sistema:** 
-**Fecha de actualización:** 
-
----
-
-## TABLA DE CONTENIDOS
-
-1. [¿Qué es PentaWark?](#1-qué-es-pentawark)
-2. [Cómo funciona — Arquitectura del Sistema](#2-cómo-funciona--arquitectura-del-sistema)
-3. [Estructura de Carpetas y Archivos](#3-estructura-de-carpetas-y-archivos)
-4. [Backend — El Motor de Seguridad](#4-backend--el-motor-de-seguridad)
-5. [El Orquestador — Director del Pipeline](#5-el-orquestador--director-del-pipeline)
-6. [Las 11 Herramientas de Seguridad](#6-las-11-herramientas-de-seguridad)
-7. [Utilidades del Backend](#7-utilidades-del-backend)
-8. [Frontend — La Interfaz de Usuario](#8-frontend--la-interfaz-de-usuario)
-9. [Infraestructura Docker](#9-infraestructura-docker)
-10. [Pipeline de Escaneo — Los 11 Pasos](#10-pipeline-de-escaneo--los-11-pasos)
-11. [API REST — Cómo Habla el Sistema](#11-api-rest--cómo-habla-el-sistema)
-12. [Variables de Configuración](#12-variables-de-configuración)
-13. [Laboratorio de Seguridad](#13-laboratorio-de-seguridad)
-14. [Sistema de Puntuación de Seguridad](#14-sistema-de-puntuación-de-seguridad)
-15. [Generación de Reportes](#15-generación-de-reportes)
-16. [Mecanismos de Protección y Resiliencia](#16-mecanismos-de-protección-y-resiliencia)
-17. [Scripts de Automatización](#17-scripts-de-automatización)
-18. [Tecnologías y Dependencias Completas](#18-tecnologías-y-dependencias-completas)
+> **Nota de exactitud:** este documento describe lo que se pudo comprobar en el código y la configuración revisados. No presenta como implementado un control que solo esté propuesto. Las cantidades de herramientas, servicios y rutas deben volver a contrastarse cuando se integre una nueva versión del repositorio.
 
 ---
 
-## 1. ¿Qué es PentaWark?
+## Contenido
 
-**PentaWark ** es una plataforma web de análisis de seguridad automatizado, desarrollada como plataforma de ciberseguridad y ethical hacking. Su propósito es realizar evaluaciones de seguridad completas sobre aplicaciones web de forma automática, integrando once herramientas profesionales de la industria dentro de un único sistema.
-
-### ¿Para qué sirve?
-
-Cuando un analista de seguridad necesita evaluar qué tan vulnerable es una aplicación web, normalmente tendría que ejecutar docenas de herramientas manualmente, una por una, interpretar los resultados de cada una y luego consolidar todo en un reporte. **PentaWark automatiza todo ese proceso**: el analista solo ingresa la URL del objetivo y el sistema hace el resto.
-
-### ¿Qué hace exactamente?
-
-- Identifica qué tecnologías usa el sitio web (PHP, Node.js, Apache, etc.)
-- Descubre qué puertos y servicios están abiertos
-- Encuentra rutas y directorios ocultos
-- Detecta vulnerabilidades conocidas (SQL Injection, XSS, etc.)
-- Prueba si las contraseñas son débiles
-- Busca exploits públicos aplicables
-- Genera un reporte completo con puntuación de seguridad
-
-### Características clave de la versión 5.0
-
-| Característica              | Descripción                                                 |
-| --------------------------- | ----------------------------------------------------------- |
-| **Pipeline de 11 pasos**    | Cada herramienta alimenta a la siguiente con sus resultados |
-| **Auto-login**              | Se autentica automáticamente en DVWA, Juice Shop y WebGoat  |
-| **InjectionScanner propio** | Módulo desarrollado desde cero con 10 técnicas de inyección |
-| **Circuit Breaker**         | Si algo falla, el sistema continúa sin caerse               |
-| **4 formatos de reporte**   | HTML, PDF, JSON y CSV                                       |
-| **10 servicios Docker**     | Todo contenedorizado, arranca con un solo comando           |
-| **23.902 líneas de código** | 11.290 Python + ~12.612 TypeScript/TSX                      |
+1. Descripción general
+2. Arquitectura de la solución
+3. Estructura del repositorio
+4. Módulos funcionales
+5. Catálogo e integración de Skills
+6. Flujo de Pentesting
+7. Huella Digital
+8. OSINT
+9. Análisis de seguridad de código
+10. Hallazgos, remediación, puntuación e informes
+11. API y comunicación entre componentes
+12. Infraestructura Docker
+13. Configuración y variables de entorno
+14. Seguridad, límites conocidos y decisiones pendientes
+15. Pruebas, comandos de desarrollo y mantenimiento
+16. Convenciones de evolución del proyecto
 
 ---
 
-## 2. Cómo funciona — Arquitectura del Sistema
+## 1. Descripción general
 
-La arquitectura se puede entender en tres capas, como un edificio de tres pisos:
+PentaWark es una plataforma modular que reúne capacidades de evaluación de seguridad bajo una interfaz web y un backend de servicios. Su alcance funcional incluye:
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    🖥️  USUARIO (Navegador)                          │
-│           Ingresa la URL y ve los resultados en tiempo real         │
-└────────────────────────────┬────────────────────────────────────────┘
-                             │ HTTP puerto 3000
-┌────────────────────────────▼────────────────────────────────────────┐
-│           PISO 1 — FRONTEND (Next.js / React / TypeScript)          │
-│                                                                     │
-│  📋 Formulario     ⏳ Progreso en         📊 Dashboard de           │
-│  de escaneo        tiempo real            resultados               │
-│  scan-form.tsx     scan-progress.tsx      results-dashboard.tsx    │
-└────────────────────────────┬────────────────────────────────────────┘
-                             │ HTTP puerto 5000 (API REST / JSON)
-┌────────────────────────────▼────────────────────────────────────────┐
-│           PISO 2 — BACKEND (Flask / Python / Gunicorn)              │
-│                        server/app.py                                │
-│                                                                     │
-│  🔐 Autenticación   🚦 Rate Limiting   ✅ Validación de targets    │
-│                                                                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │          🎯 ORQUESTADOR — SecurityOrchestrator              │   │
-│  │              server/modules/orchestrator.py                  │   │
-│  │                                                             │   │
-│  │  Paso 1  Wappalyzer → Paso 2  Nmap    → Paso 3  Patator   │   │
-│  │  Paso 4  Metasploit → Paso 5  ffuf    → Paso 6  Gobuster  │   │
-│  │  Paso 7  ZAP        → Paso 8  Nuclei  → Paso 9  Injection │   │
-│  │  Paso 10 Searchsploit → Paso 11 Puntuación final           │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-└──────┬────────────────────────┬──────────────────────────┬──────────┘
-       │                        │                          │
-┌──────▼──────┐  ┌─────────────▼────────────┐  ┌──────────▼──────────┐
-│  💾 Redis 7  │  │  🕷️ OWASP ZAP :8080     │  │  💉 SQLMap API      │
-│  :6379       │  │  Spider + Escaneo activo │  │  :8775              │
-│  (memoria    │  │                          │  │  (container:        │
-│  de sesiones)│  └──────────────────────────┘  │   sqlmapapi)        │
-└─────────────┘                                 └─────────────────────┘
-┌─────────────────────────────────────────────────────────────────────┐
-│              PISO 3 — LABORATORIO (Red aislada lab-net)             │
-│                                                                     │
-│  🍊 Juice Shop    💀 DVWA           🐐 WebGoat    🔫 Metasploit    │
-│  :3001→:3000      :3002→:80         :3003→:8080   :55553           │
-│  (Node.js)        (PHP+MariaDB)     (Java Spring) (RPC daemon)     │
-└─────────────────────────────────────────────────────────────────────┘
-```
+- **Pentesting:** reconocimiento, enumeración y análisis de aplicaciones y servicios dentro de un alcance autorizado.
+- **Huella Digital:** consulta de fuentes externas de reputación, exposición y superficie digital.
+- **OSINT:** búsqueda de información pública asociada a correos, nombres de usuario y dominios.
+- **Code Security:** análisis estático, detección de secretos, dependencias vulnerables, backdoors y material criptográfico.
+- **Laboratorios:** servicios deliberadamente vulnerables para prácticas controladas.
+- **Historial, comparación, programación e informes:** consulta de resultados, seguimiento de trabajos, comparación de escaneos y generación de reportes.
 
-### Las dos redes Docker
+La plataforma integra frontend Next.js/React, backend Flask/Python, ejecución asíncrona, Redis, Celery y herramientas de seguridad desplegadas o instaladas dentro de contenedores.
 
-El sistema usa dos redes internas separadas para mayor seguridad:
+### 1.1 Alcance de esta documentación
 
-| Red             | Subred          | ¿Qué contiene?                                                |
-| --------------- | --------------- | ------------------------------------------------------------- |
-| `pentawark-net` | `172.20.0.0/16` | API, Redis, ZAP, Metasploit (infraestructura principal)       |
-| `lab-net`       | `172.21.0.0/16` | DVWA, Juice Shop, WebGoat (laboratorios vulnerables aislados) |
+Este documento explica la arquitectura y los contratos entre los componentes. No sustituye:
 
-> **¿Por qué dos redes?** Los laboratorios vulnerables están separados para que no puedan comunicarse con servicios externos. Solo la API tiene acceso a ambas redes para poder escanearlos.
+- La guía de despliegue (`GUIA_DESPLIEGUE_PentaWark.md`).
+- La referencia de endpoints (`api.md`).
+- La guía para registrar e integrar Skills (`adding-a-skill.md`).
+- Las reglas de uso responsable (`ETICA_Y_LEGALIDAD.md`).
+
+### 1.2 Versiones declaradas y discrepancias observadas
+
+En el snapshot revisado aparecen estos valores:
+
+| Fuente | Valor observado |
+|---|---:|
+| `package.json` | `5.0.0` |
+| Respuesta de `/api/health` | `5.0.0` |
+| `server/openapi.yaml` (`info.version`) | `5.1.0` |
+| `next.config.mjs` (`NEXT_PUBLIC_APP_VERSION`) | `3.0.0` |
+
+Estos valores no están alineados. La versión del paquete y del endpoint de salud coincide, pero el OpenAPI y la variable pública del frontend muestran valores diferentes. Deben normalizarse en una tarea de mantenimiento; esta documentación no modifica por sí misma el código ni decide cuál será la versión de lanzamiento.
 
 ---
 
-## 3. Estructura de Carpetas y Archivos
+## 2. Arquitectura de la solución
 
+### 2.1 Vista lógica
+
+La solución puede entenderse en cuatro bloques:
+
+1. **Presentación:** páginas Next.js, componentes React, navegación, internacionalización y visualización de resultados.
+2. **API y orquestación:** Flask valida solicitudes, coordina módulos, crea trabajos, normaliza resultados y publica estados.
+3. **Ejecución y persistencia:** Celery/threads ejecutan tareas; Redis almacena estados y facilita colas/caché; los volúmenes Docker conservan determinados archivos y bases de datos.
+4. **Motores externos y laboratorios:** escáneres, fuentes de inteligencia y aplicaciones vulnerables se comunican con el backend a través de la red de contenedores o servicios externos.
+
+```text
+Navegador
+   │
+   ▼
+Frontend Next.js / React (puerto 3000)
+   │  proxy /api/* configurado en next.config.mjs
+   ▼
+Backend Flask (puerto 5000)
+   ├── Pentesting
+   ├── Huella Digital
+   ├── OSINT
+   ├── Code Security
+   ├── Historial / remediación / reportes
+   │
+   ├── Redis (estado, caché y broker)
+   ├── Celery Worker / Celery Beat
+   └── Herramientas y laboratorios Docker
 ```
-pentawark-main/
-│
-├── 📁 server/                        ← Todo el backend en Python
-│   ├── app.py                        → Punto de entrada de la API REST (1.068 líneas)
-│   ├── Dockerfile                    → Cómo construir la imagen Docker del backend
-│   ├── entrypoint.sh                 → Script de arranque del contenedor
-│   ├── requirements.txt              → Lista de librerías Python necesarias
-│   ├── wordlist-common.txt           → Diccionario de rutas para Gobuster/ffuf
-│   │
-│   ├── 📁 modules/                   ← Un archivo por herramienta de seguridad
-│   │   ├── orchestrator.py           → Director del pipeline (1.234 líneas)
-│   │   ├── wappalyzer.py             → Detecta tecnologías del sitio web
-│   │   ├── nmap_scanner.py           → Escanea puertos abiertos
-│   │   ├── patator.py                → Prueba contraseñas débiles (brute force)
-│   │   ├── metasploit.py             → Ejecuta módulos de Metasploit vía RPC
-│   │   ├── ffuf.py                   → Descubre rutas y endpoints ocultos (fuzzing)
-│   │   ├── gobuster.py               → Enumera directorios y archivos
-│   │   ├── zap_scanner.py            → Escaneo dinámico DAST con OWASP ZAP
-│   │   ├── nuclei.py                 → Escaneo por plantillas de vulnerabilidades
-│   │   ├── sqlmap.py                 → Detecta inyecciones SQL
-│   │   ├── searchsploit.py           → Busca exploits en base de datos ExploitDB
-│   │   └── injection_scanner.py     → Módulo propio: 10 técnicas de inyección (1.720 líneas)
-│   │
-│   └── 📁 utils/                     ← Herramientas de soporte
-│       ├── reporter.py               → Genera reportes HTML/PDF/JSON/CSV (1.382 líneas)
-│       ├── scoring.py                → Calcula la puntuación de seguridad (565 líneas)
-│       └── i18n_backend.py           → Soporte de idiomas (español/inglés)
-│
-├── 📁 app/                           ← Frontend Next.js (App Router)
-│   ├── layout.tsx                    → Estructura base de todas las páginas
-│   ├── globals.css                   → Estilos globales y variables de color
-│   ├── page.tsx                      → Página de inicio / Landing
-│   ├── scanner/page.tsx              → 🎯 Página principal del escáner
-│   ├── history/page.tsx              → Historial de escaneos anteriores
-│   ├── lab/page.tsx                  → Panel de control del laboratorio
-│   └── docs/page.tsx                 → Documentación integrada
-│
-├── 📁 components/                    ← Componentes React reutilizables
-│   ├── scan-form.tsx                 → Formulario para iniciar un escaneo
-│   ├── scan-progress.tsx             → Barra de progreso en tiempo real
-│   ├── results-dashboard.tsx         → Dashboard completo de resultados
-│   ├── report-download-modal.tsx     → Modal para descargar el reporte
-│   ├── header.tsx                    → Navegación principal
-│   ├── 📁 cyber/                     → Componentes visuales del tema cyber
-│   └── 📁 ui/                        → Componentes base (Shadcn/ui + Radix UI)
-│
-├── 📁 lib/                           ← Lógica compartida del cliente
-│   ├── api-client.ts                 → Todas las llamadas a la API (tipadas)
-│   ├── scan-context.tsx              → Estado global del escaneo (React Context)
-│   ├── validators.ts                 → Validación de formularios
-│   └── utils.ts                      → Funciones de utilidad general
-│
-├── 📁 messages/                      ← Traducciones
-│   ├── es.json                       → Textos en español
-│   └── en.json                       → Textos en inglés
-│
-├── 📁 public/docs/                   ← Documentación estática en Markdown
-│   ├── api.md
-│   ├── architecture.md
-│   ├── deployment.md
-│   ├── security.md
-│   └── tools.md
-│
-├── 📁 Documentacion/                 ← Documentos del proyecto de grado
-│   ├── DOCUMENTACION_TECNICA_COMPLETA.md
-│   ├── ESTRUCTURA_PROYECTO.md
-│   ├── ETICA_Y_LEGALIDAD.md
-│   ├── GUIA_DESPLIEGUE_pentawark_PRO_v3.md
-│
-│
-├── docker-compose.yml                → Define y conecta los 10 servicios Docker
-├── Dockerfile.frontend               → Cómo construir la imagen del frontend
-├── .env                              → Variables de configuración (contraseñas, puertos)
-├── start.sh                          → Script para arrancar todo con un comando
-├── verify.sh                         → Verifica que todos los servicios estén bien
-├── package.json                      → Dependencias Node.js del frontend
-├── next.config.mjs                   → Configuración de Next.js
-├── tailwind.config.ts                → Configuración de estilos Tailwind
-└── tsconfig.json                     → Configuración de TypeScript
-```
+
+El diagrama es conceptual: no todas las operaciones siguen el mismo patrón de ejecución. Pentesting, Code Security y algunas tareas OSINT se ejecutan como trabajos con identificador y consulta de estado; Huella Digital tiene un endpoint síncrono que devuelve el resultado al terminar.
+
+### 2.2 Frontend
+
+El frontend está desarrollado con:
+
+- Next.js 16 (`^16.2.9` declarado en `package.json`).
+- React y React DOM 19 (`^19.2.7`).
+- TypeScript (`^5.4.0`).
+- Tailwind CSS 3 (`^3.4.17`).
+- `next-intl` para internacionalización.
+- Componentes de interfaz basados en Radix UI y componentes propios.
+- `recharts`, `framer-motion` y Lucide React para visualización, animación e iconografía.
+
+La navegación principal incluye las páginas de Pentesting, Huella Digital, OSINT, análisis de código, laboratorios, historial, programación, ajustes, dashboard y documentación.
+
+### 2.3 Backend
+
+El backend está construido con Flask y Python. Sus responsabilidades incluyen:
+
+- Exponer rutas bajo el prefijo `/api`.
+- Validar entradas y targets.
+- Coordinar los orquestadores de cada módulo.
+- Ejecutar trabajos en segundo plano.
+- Consultar Redis y almacenar estados/resultados.
+- Registrar y verificar hallazgos.
+- Generar reportes HTML, JSON, PDF y CSV.
+- Enviar notificaciones por correo o webhook cuando están configuradas.
+
+### 2.4 Ejecución asíncrona
+
+`server/job_executor.py` gestiona el despacho de trabajos. El valor `JOB_BACKEND=auto` intenta utilizar Celery cuando el broker está disponible y puede recurrir a hilos (`threading`) cuando no lo está. También se contemplan los modos `celery` y `thread`.
+
+- **Celery Worker:** ejecuta las tareas de análisis en las colas `fast` y `heavy`.
+- **Celery Beat:** programa la comprobación periódica de escaneos programados; no ejecuta los scanners por sí mismo.
+- **Redis:** funciona como broker/configuración de Celery y como almacén de datos de la aplicación.
+
+Para que la ejecución distribuida sea efectiva, API y worker deben compartir la configuración, las claves y los volúmenes requeridos por las tareas.
 
 ---
 
-## 4. Backend — El Motor de Seguridad
+## 3. Estructura del repositorio
 
-El backend es el cerebro del sistema. Está construido en **Python con Flask** y es responsable de recibir las solicitudes del frontend, coordinar todos los módulos de seguridad y devolver los resultados.
+El árbol siguiente resume las carpetas y archivos con responsabilidad estructural comprobada en el snapshot auditado. Es intencionalmente selectivo: no enumera cada archivo interno ni incluye carpetas temporales, respaldos, artefactos locales o material académico.
 
-### ¿Qué tecnologías usa?
-
-| Tecnología        | Versión | ¿Para qué sirve?                                             |
-| ----------------- | ------- | ------------------------------------------------------------ |
-| **Python**        | 3.11    | Lenguaje principal del backend                               |
-| **Flask**         | 3.x     | Framework web para la API REST                               |
-| **Gunicorn**      | 21.x    | Servidor de producción (2 workers, 4 threads cada uno)       |
-| **Redis**         | 7       | Base de datos en memoria para guardar resultados de escaneos |
-| **Flask-CORS**    | 4.x     | Permite que el frontend se comunique con la API              |
-| **Flask-Limiter** | 3.x     | Limita cuántas peticiones puede hacer un usuario por hora    |
-
-### ¿Cómo arranca?
-
-```
-Usuario → Frontend (puerto 3000) → API Flask (puerto 5000) → Herramientas de seguridad
-```
-
-El backend corre con **Gunicorn**, que es el servidor de producción. Usa 2 procesos paralelos, cada uno con 4 hilos, y un timeout de **3600 segundos** (1 hora) para que los escaneos largos no se corten.
-
-### Sistema de almacenamiento dual
-
-El sistema guarda los resultados de dos formas, de manera automática:
-
-```
-1º Opción → Redis (base de datos rápida en memoria)
-         → Si Redis no está disponible...
-2º Opción → Memoria del proceso Python (máximo 200 escaneos guardados)
-```
-
-Esto garantiza que aunque Redis falle, el sistema sigue funcionando y los resultados no se pierden.
-
-### Seguridad de la API
-
-El backend implementa varias capas de seguridad:
-
-**Autenticación por token:**
-
-```
-Header: X-API-Token: <tu-token>
-```
-
-Si el token no coincide → error 401. Si no hay token configurado, acepta todas las peticiones (útil para desarrollo).
-
-**Límites de peticiones (Rate Limiting):**
-
-| Endpoint                             | Límite            |
-| ------------------------------------ | ----------------- |
-| `POST /api/scan` (iniciar escaneo)   | 20 por hora       |
-| `GET /api/health` (verificar estado) | Sin límite        |
-| `GET /api/scan/<id>/status`          | Sin límite        |
-| Resto de endpoints                   | 500/día, 100/hora |
-
-**Validación de targets (¿Adónde se puede escanear?):**
-
-El sistema valida cada URL antes de aceptarla para evitar usos maliciosos:
-
-- ✅ Permite: dominios públicos (`https://mi-sitio.com`), IPs de red local propia
-- ✅ Permite siempre: los laboratorios internos (DVWA, Juice Shop, WebGoat)
-- ❌ Bloquea: `localhost`, `127.0.0.1`, `0.0.0.0` (apuntan al contenedor mismo)
-
-**Validación de IDs de escaneo:**
-Cada escaneo recibe un identificador único en formato UUID v4 (ejemplo: `550e8400-e29b-41d4-a716-446655440000`). Cualquier petición con un ID malformado recibe error 400.
-
-### Threads de escaneo (proceso en segundo plano)
-
-Cuando se inicia un escaneo, el backend lanza un **hilo de ejecución** separado para que el proceso no bloquee la API:
-
-```python
-thread = threading.Thread(
-    target=run_scan,
-    daemon=False  # No-daemon: el thread sobrevive aunque Gunicorn recicle el worker
-)
-thread.start()
-```
-
-El frontend hace consultas cada 2 segundos al endpoint de estado para ver cómo avanza el escaneo.
-
-### Persistencia parcial de resultados
-
-Después de cada herramienta que termina, el resultado se guarda inmediatamente en Redis:
-
-```
-Wappalyzer termina → guarda en Redis
-Nmap termina       → guarda en Redis
-Patator termina    → guarda en Redis
-...
+```text
+pentawark/
+├── app/                              # Frontend Next.js App Router
+│   ├── api/                          # Rutas API auxiliares del frontend
+│   ├── code-scan/                    # Interfaz de análisis de código
+│   ├── dashboard/                    # Dashboard
+│   ├── docs/                         # Visor de documentación
+│   ├── footprint/                    # Huella Digital
+│   ├── history/                      # Historial y vistas relacionadas
+│   ├── lab/                          # Laboratorios
+│   ├── osint/                        # OSINT
+│   ├── scanner/                      # Pentesting
+│   ├── schedules/                    # Programación de análisis
+│   └── settings/                     # Ajustes y notificaciones
+│
+├── components/                       # Componentes React
+│   ├── code-scan/
+│   ├── cyber/
+│   ├── footprint/
+│   ├── results/intel/
+│   └── ui/
+│
+├── i18n/                             # Configuración de next-intl
+├── lib/                              # Lógica y estado compartidos del frontend
+│   ├── api-client.ts
+│   ├── footprint-context.tsx
+│   ├── nav-config.tsx
+│   ├── scan-context.tsx
+│   ├── scan-extractors.ts
+│   ├── skills.ts
+│   ├── tool-docs.ts
+│   ├── validators.ts
+│   └── utils.ts
+│
+├── messages/                         # Traducciones ES/EN
+├── public/
+│   └── docs/                         # Documentación Markdown publicada
+├── scripts/
+│   └── check-skills.mjs
+│
+├── server/                           # Backend Flask/Python
+│   ├── modules/
+│   │   ├── pentesting/
+│   │   ├── huella_digital/
+│   │   ├── osint/
+│   │   ├── code_security/
+│   │   └── common/
+│   ├── tests/
+│   ├── utils/
+│   ├── app.py
+│   ├── celery_app.py
+│   ├── comparison.py
+│   ├── findings.py
+│   ├── job_executor.py
+│   ├── notifications.py
+│   ├── openapi.yaml
+│   ├── remediation.py
+│   ├── remediation_store.py
+│   ├── scheduler.py
+│   ├── skill_execution_registry.py
+│   ├── skill_executor.py
+│   ├── tasks.py
+│   └── requirements.txt
+│
+├── .env.example
+├── docker-compose.yml
+├── Dockerfile.frontend
+├── package.json
+├── pnpm-lock.yaml
+├── next.config.mjs
+├── start.sh
+└── verify.sh
 ```
 
-Esto garantiza que si el proceso falla a mitad del escaneo, los resultados parciales no se pierden.
+> El árbol fue contrastado con el ZIP y con las modificaciones confirmadas por el usuario: se excluyen el `openapi.yaml` de la raíz, la carpeta `Documentacion/` y los PNG de `public/` retirados durante la depuración. La única especificación OpenAPI que se conserva es `server/openapi.yaml`.
+
+### 3.1 Separación del backend
+
+| Directorio | Responsabilidad |
+|---|---|
+| `server/modules/pentesting/` | Herramientas y orquestación de pruebas de seguridad web. |
+| `server/modules/huella_digital/` | Fuentes de reputación, certificados, exposición y superficie digital. |
+| `server/modules/osint/` | Búsquedas públicas de usuarios, correos y dominios. |
+| `server/modules/code_security/` | Secretos, SAST, dependencias, backdoors, imágenes y material criptográfico. |
+| `server/modules/common/` | Componentes compartidos, como circuit breaker. |
+| `server/utils/` | Puntuación, reportes e internacionalización del backend. |
+| `server/tests/` | Pruebas automatizadas del backend. |
+
+### 3.2 Estado independiente del frontend
+
+- `lib/scan-context.tsx` administra el estado del flujo de Pentesting.
+- `lib/footprint-context.tsx` administra el estado de Huella Digital.
+- `lib/scan-extractors.ts` adapta la respuesta del backend a los datos visualizados por los módulos.
+
+No debe suponerse que una Skill añadida al catálogo queda conectada automáticamente a un endpoint o al pipeline. El catálogo, los extractores y los ejecutores son capas diferentes.
 
 ---
 
-## 5. El Orquestador — Director del Pipeline
+## 4. Módulos funcionales
 
-El archivo `server/modules/orchestrator.py` (1.234 líneas) es la pieza más importante del sistema. Es el **director de orquesta** que coordina las 11 herramientas en el orden correcto, pasando los resultados de una a otra.
+### 4.1 Pentesting
 
-### La clase SecurityOrchestrator
+El módulo de Pentesting ejecuta un flujo de análisis de un target autorizado. Su orquestador se encuentra en `server/modules/pentesting/orchestrator.py` y coordina herramientas especializadas.
 
-```python
-class SecurityOrchestrator:
-    # Timeouts configurables por herramienta (en segundos)
-    TIMEOUTS = {
-        'wappalyzer':   60,
-        'nmap':         300,
-        'ffuf':         300,
-        'gobuster':     300,
-        'zap':          1200,
-        'nuclei':       1200,
-        'searchsploit': 120,
-        'metasploit':   900,
-        'sqlmap':       600,
-        'patator':      180,
-        'injection':    600,
-    }
-```
+Capacidades presentes en el código:
 
-Todos los timeouts son ajustables desde el archivo `.env` sin modificar código.
+- Identificación de tecnologías web con Wappalyzer.
+- Reconocimiento de puertos y servicios con Nmap.
+- Pruebas de autenticación con Patator.
+- Módulos auxiliares de Metasploit.
+- Fuzzing y enumeración con ffuf y Gobuster.
+- Análisis dinámico con OWASP ZAP, incluyendo spider y análisis activo.
+- Detección basada en plantillas con Nuclei.
+- Pruebas de inyección con Injection Scanner y fallback a SQLMap cuando el scanner propio no está disponible.
+- Correlación de tecnologías, puertos y vulnerabilidades con Searchsploit.
+- OAST opcional mediante Interactsh.
 
-### Timeouts seguros con hilos
+### 4.2 Huella Digital
 
-El orquestador usa un sistema de timeout con `threading.Event` (en lugar de señales del sistema operativo que no funcionan en hilos):
+Huella Digital es un módulo independiente del estado de Pentesting. Su entrada principal es `POST /api/footprint`; el backend ejecuta las fuentes habilitadas y devuelve una respuesta síncrona.
 
-```
-Herramienta ejecutándose → Si no termina en X segundos → Se cancela automáticamente
-                                                        → El pipeline continúa con la siguiente
-```
+El orquestador `HuellaDigitalOrchestrator` coordina siete fuentes en paralelo:
 
-### Auto-login automático por laboratorio
+1. VirusTotal.
+2. AbuseIPDB.
+3. Shodan.
+4. crt.sh.
+5. testssl.sh.
+6. dnstwist.
+7. Google Safe Browsing.
 
-Antes de empezar el escaneo, el orquestador se autentica en el laboratorio objetivo:
+Cada fuente puede tener disponibilidad condicionada por claves API, conectividad, límites del proveedor o naturaleza del target. La ausencia de una API key no debe interpretarse como una vulnerabilidad ni como una comprobación exitosa: el resultado puede indicar que la fuente no está disponible o que se ejecutó de forma limitada.
 
-| Laboratorio    | Método de login                             | Credenciales                   | Cookie obtenida           |
-| -------------- | ------------------------------------------- | ------------------------------ | ------------------------- |
-| **DVWA**       | Formulario HTML + CSRF token (3 peticiones) | `admin / password`             | `PHPSESSID; security=low` |
-| **Juice Shop** | API REST JSON                               | `admin@juice-sh.op / admin123` | Token JWT                 |
-| **WebGoat**    | Formulario Spring Security                  | `pentawark / Password`         | `JSESSIONID`              |
+### 4.3 OSINT
 
-> **Corrección importante (DVWA):** DVWA requiere un token CSRF especial para cambiar el nivel de seguridad a `low`. Sin este token, DVWA mantiene el nivel `impossible` y bloquea SQLMap y Nuclei silenciosamente. El sistema realiza 3 peticiones: GET login → POST login → GET security.php → POST security.php con token correcto.
+El módulo OSINT contiene cuatro Skills en el catálogo:
 
-### Propagación de cookies entre herramientas
+- **XposedOrNot / comprobación de brechas:** consulta asociada a un correo electrónico.
+- **Username Search:** búsqueda de nombres de usuario en plataformas públicas; el código documenta ejecución concurrente y caché.
+- **Sherlock:** búsqueda profunda de un nombre de usuario; se ejecuta como trabajo con consulta de estado.
+- **theHarvester:** recopilación de correos, hosts y direcciones asociadas a un dominio.
 
-Una vez autenticado, la cookie de sesión se comparte con todas las herramientas del pipeline:
+Las rutas principales están bajo `/api/osint/`. Algunos análisis se responden de forma inmediata; Sherlock y theHarvester utilizan trabajos asíncronos.
 
-```
-Auto-login obtiene cookie de sesión
-          │
-          ├──→ Paso 5: ffuf       (usa la cookie)
-          ├──→ Paso 6: Gobuster   (usa la cookie)
-          ├──→ Paso 7: ZAP        (usa la cookie)
-          ├──→ Paso 8: Nuclei     (usa la cookie)
-          └──→ Paso 9: InjectionScanner / SQLMap (usa la cookie)
-```
+### 4.4 Code Security
 
-Esto es crucial porque sin la cookie de sesión, herramientas como Nuclei solo verían las páginas públicas del sitio, perdiendo el 80% de la superficie de ataque.
+El módulo de Code Security acepta tres tipos de fuente:
 
----
+- Un archivo `.zip` enviado por `multipart/form-data` con el campo `file`.
+- Un repositorio Git indicado mediante `repo_url`.
+- Una referencia de imagen de contenedor mediante `image_ref`.
 
-## 6. Las 11 Herramientas de Seguridad
+El límite del ZIP se controla con `CODE_SCAN_MAX_ZIP_MB` (50 MB en la configuración revisada). Para ZIP y repositorios se preparan los archivos y se ejecutan siete analizadores, con un máximo de tres en paralelo:
 
-### 6.1 🔍 Wappalyzer — Detector de Tecnologías
+1. Gitleaks — detección de secretos.
+2. TruffleHog — detección y verificación de secretos.
+3. Backdoor Scanner — búsqueda heurística de backdoors/webshells.
+4. Semgrep — análisis estático de código (SAST).
+5. Trivy — vulnerabilidades de dependencias y componentes.
+6. OWASP Dependency-Check — análisis de dependencias.
+7. CryptoKeyScanner — inspección de material criptográfico.
 
-**¿Qué hace?** Analiza la respuesta HTTP del sitio web e identifica qué tecnologías usa: frameworks, servidores, bases de datos, sistemas de gestión de contenido, etc.
+Cuando la fuente es una imagen de contenedor, el flujo ejecuta Trivy sobre la imagen; no ejecuta los siete analizadores de código.
 
-**¿Por qué es importante?** Si sabemos que el sitio usa PHP 7.2 o Apache 2.4.49, podemos buscar vulnerabilidades conocidas para esas versiones exactas.
+La inspección de material criptográfico utiliza una custodia temporal cifrada que requiere `CODE_SCAN_VAULT_KEY`, compartida entre API y worker. El TTL se configura con `CODE_SCAN_VAULT_TTL`. La inspección privada tiene una puerta adicional de seguridad en el backend.
 
-**Estrategia de detección en cascada:**
+### 4.5 Laboratorios
 
-1. Librería Python `python-Wappalyzer` (sin proceso externo, más rápido)
-2. Herramienta CLI `wappalyzer-cli` (si está disponible)
-3. Datos simulados por laboratorio (como último recurso)
+El `docker-compose.yml` define tres aplicaciones de práctica vulnerables:
 
-**Ejemplo de salida:**
+| Laboratorio | Servicio Docker | Puerto de host |
+|---|---|---:|
+| OWASP Juice Shop | `juice-shop` | 3001 |
+| DVWA | `dvwa` | 3002 |
+| WebGoat | `webgoat` | 3003 |
 
-```json
-[
-  { "name": "Node.js", "version": "18.x", "category": "javascript-frameworks" },
-  { "name": "Express", "version": "4.x", "category": "web-frameworks" }
-]
-```
+Los laboratorios son objetivos de entrenamiento. Su existencia no autoriza a probar otros sistemas ni convierte cualquier target en un entorno de laboratorio.
 
 ---
 
-### 6.2 🗺️ Nmap — Escáner de Puertos
+## 5. Catálogo e integración de Skills
 
-**¿Qué hace?** Descubre qué servicios y puertos están abiertos en el servidor objetivo. También detecta versiones de los servicios.
+### 5.1 Catálogo del frontend
 
-**Comando ejecutado:**
+En el snapshot revisado `lib/skills.ts` contiene **33 registros**, todos con `status: "available"`, clasificados así:
+
+| Categoría | Cantidad | Skills registradas |
+|---|---:|---|
+| Pentesting | 16 | Wappalyzer, Nmap, Gobuster, ffuf, OWASP ZAP, ZAP Spider, testssl.sh, Nuclei, graphql-cop, Injection Scanner, Interactsh, Patator, jwt_tool, SQLMap, Metasploit, Searchsploit. |
+| OSINT | 4 | Username Search, Sherlock, theHarvester, XposedOrNot. |
+| Huella Digital | 7 | crt.sh, dnstwist, Shodan, VirusTotal, AbuseIPDB, Google Safe Browsing, testssl.sh. |
+| Code Security | 6 | Gitleaks, TruffleHog, Semgrep, Backdoor Scanner, Dependency-Check, Trivy. |
+| **Total** | **33** | Todos aparecen como `available` en el catálogo auditado. El total cuenta registros del catálogo, no 33 ejecutores genéricos. |
+
+El comentario de cabecera de `lib/skills.ts` todavía dice “29 actuales” en el snapshot analizado. El array contiene 33 registros; conviene corregir ese comentario de código para evitar nuevas contradicciones.
+
+### 5.2 Catálogo frente a ejecución individual
+
+El catálogo visual `lib/skills.ts` es distinto de `server/skill_execution_registry.py`.
+
+En el registro de ejecución individual se encontraron 15 entradas: `nmap`, `wappalyzer`, `patator`, `ffuf`, `nuclei`, `gobuster`, `metasploit`, `searchsploit`, `zap`, `sqlmap`, `injection_scanner`, `zap-spider`, `testssl`, `jwt-tool` y `graphql-cop`.
+
+Esto no significa que las otras Skills no tengan integración: Huella Digital, OSINT y Code Security tienen flujos o endpoints propios. Significa que no todas se ejecutan mediante la ruta genérica `POST /api/skills/<skill_id>/run`.
+
+### 5.3 Fuente de verdad de cada capa
+
+| Archivo | Responsabilidad |
+|---|---|
+| `lib/skills.ts` | Metadatos: ID, nombre, categoría, subgrupo, estado, icono, documentación y tipos de target. |
+| `lib/nav-config.tsx` | Categorías, subgrupos, rutas y organización de navegación. |
+| `messages/es.json` y `messages/en.json` | Textos traducidos por ID de Skill. |
+| `lib/scan-extractors.ts` | Relación entre el resultado real del backend y el modelo visual. |
+| `lib/tool-docs.ts` | Documentación que usa la interfaz. |
+| `components/tool-icons.tsx` | Logos SVG propios opcionales. |
+| `server/skill_execution_registry.py` | Esquemas y asociación entre Skill ID y método de ejecución individual. |
+| `server/skill_executor.py` | Validación y ejecución de las Skills registradas para ejecución individual. |
+
+---
+
+## 6. Flujo de Pentesting
+
+### 6.1 Secuencia principal
+
+El comentario y la implementación de `run_scan()` describen once fases principales. ZAP expone dos pasos de progreso (Spider y análisis activo), y OAST es opcional; por eso la interfaz puede mostrar más etiquetas de progreso que fases numeradas.
+
+| Orden | Fase | Función |
+|---:|---|---|
+| 1 | Wappalyzer | Identifica tecnologías web. |
+| 2 | Nmap | Reconoce puertos y servicios. |
+| 3 | Patator | Ejecuta pruebas de autenticación configuradas. |
+| 4 | Metasploit | Ejecuta módulos auxiliares de scanner según su implementación. |
+| 5 | ffuf | Fuzzing de rutas y endpoints. |
+| 6 | Gobuster | Enumeración de directorios/recursos. |
+| 7 | ZAP Full Scan | Incluye Spider y análisis activo. |
+| 8 | Nuclei | Ejecuta plantillas de detección. |
+| 9 | Injection Scanner / SQLMap | Ejecuta pruebas de inyección; SQLMap es fallback si el scanner propio no está disponible. |
+| 10 | Searchsploit | Correlaciona tecnologías, puertos y hallazgos con referencias de Exploit-DB. |
+| 11 | Scoring | Normaliza y calcula el resultado de seguridad. |
+
+**OAST/Interactsh** es opcional y no debe contarse como fase obligatoria de todo escaneo. En el código se relaciona con pruebas de inyección ciega y puede generar interacciones con un servicio externo. Debe habilitarse conscientemente y con autorización.
+
+### 6.2 Sesiones de laboratorio
+
+El flujo intenta obtener cookies o tokens de sesión para laboratorios conocidos y puede propagar información de sesión a herramientas que la necesitan. El comportamiento depende del target y del tipo de laboratorio; no debe asumirse que el inicio de sesión automático funciona con cualquier aplicación.
+
+### 6.3 Resultados y estados
+
+El backend persiste actualizaciones de pasos y campos de resultados mientras el trabajo está en ejecución. Los estados individuales distinguen al menos ejecución, finalización y error. El consumidor del frontend interpreta estos datos mediante `lib/scan-extractors.ts`.
+
+---
+
+## 7. Huella Digital
+
+Huella Digital es un módulo funcional independiente. La interfaz utiliza `FootprintProvider`/`footprint-context.tsx` y su API propia, en lugar de reutilizar el contexto de Pentesting.
+
+### 7.1 Flujo
+
+1. El frontend envía el target y las opciones de validación/fuentes.
+2. `POST /api/footprint` valida la entrada y, cuando corresponde, la resolución DNS y la conectividad.
+3. `HuellaDigitalOrchestrator` ejecuta las fuentes seleccionadas en paralelo.
+4. El backend devuelve el resultado consolidado en la misma solicitud.
+5. El frontend transforma los datos para mostrar el estado de cada fuente y la exposición encontrada.
+
+### 7.2 Fuentes y dependencias
+
+| Fuente | Configuración externa observada |
+|---|---|
+| VirusTotal | `VIRUSTOTAL_API_KEY` |
+| AbuseIPDB | `ABUSEIPDB_API_KEY` |
+| Shodan | El wrapper revisado no requiere una variable de API key en el constructor observado. |
+| crt.sh | Consulta pública de certificados. |
+| testssl.sh | Herramienta de evaluación TLS/SSL. |
+| dnstwist | Generación y comprobación de variantes de dominio. |
+| Google Safe Browsing | `GOOGLE_SAFE_BROWSING_API_KEY` |
+
+Los proveedores externos pueden recibir datos del target consultado. Revisa sus términos, políticas de privacidad y límites antes de utilizar el módulo con información sensible.
+
+---
+
+## 8. OSINT
+
+### 8.1 Operaciones disponibles
+
+| Operación | Ruta | Tipo de ejecución observado |
+|---|---|---|
+| Consulta de brechas por correo | `POST /api/osint/email-breach` | Respuesta inmediata con caché. |
+| Búsqueda de username | `POST /api/osint/username-search` | Respuesta inmediata con caché. |
+| Búsqueda profunda (Sherlock) | `POST /api/osint/username-deep` | Trabajo asíncrono; consulta en `/status/<scan_id>`. |
+| Recolección por dominio (theHarvester) | `POST /api/osint/domain-harvest` | Trabajo asíncrono; consulta en `/status/<scan_id>`. |
+| Historial OSINT | `GET /api/osint/history` | Consulta autenticada. |
+
+### 8.2 Caché
+
+El tiempo de vida de la caché se controla con `OSINT_CACHE_TTL_SECONDS`. En el archivo de ejemplo se establece 3600 segundos. La caché reduce consultas repetidas, pero no sustituye controles de retención, privacidad ni autorización.
+
+### 8.3 Límites
+
+Los resultados OSINT pueden ser incompletos, estar desactualizados o corresponder a homónimos. La presencia de una cuenta, correo o dato en una fuente pública no demuestra por sí sola la identidad de una persona ni autoriza una acción contra ella.
+
+---
+
+## 9. Análisis de seguridad de código
+
+### 9.1 Fuentes compatibles
+
+- ZIP de código fuente.
+- URL de repositorio Git validada por el backend.
+- Referencia de imagen de contenedor.
+
+El límite de carga de ZIP se configura mediante `CODE_SCAN_MAX_ZIP_MB`; el valor por defecto observado es 50 MB. La app también establece un límite de tamaño de solicitud con margen adicional para el multipart.
+
+### 9.2 Analizadores
+
+El orquestador `CodeScanOrchestrator` ejecuta siete analizadores en paralelo limitado a tres trabajadores. Cada herramienta informa su propio estado, duración y error. Un fallo de una herramienta no debe cancelar automáticamente las demás.
+
+| Analizador | Tipo de revisión |
+|---|---|
+| Gitleaks | Secretos y credenciales expuestas. |
+| TruffleHog | Secretos y verificación asociada. |
+| Backdoor Scanner | Patrones heurísticos de backdoors/webshells. |
+| Semgrep | Análisis estático (SAST). |
+| Trivy | Componentes, dependencias e imágenes. |
+| Dependency-Check | Dependencias y vulnerabilidades conocidas. |
+| CryptoKeyScanner | Material criptográfico detectado en el código. |
+
+Para `image_ref`, el endpoint indica que se ejecuta Trivy sobre la imagen; no se ejecuta el conjunto completo de analizadores de archivos fuente.
+
+### 9.3 Inspección de material criptográfico
+
+La inspección de llaves utiliza `CODE_SCAN_VAULT_KEY` y `CODE_SCAN_VAULT_TTL`. API y worker deben compartir la misma clave para que el flujo distribuido funcione. La funcionalidad está separada de la detección general; si falta la configuración necesaria, la inspección puede estar deshabilitada aunque otros analizadores funcionen.
+
+No se deben publicar secretos encontrados en reportes, tickets o capturas sin una razón autorizada y un canal de manejo seguro. La variable `CODE_SCAN_REVEAL_SECRETS` controla la exposición de secretos completos; el `.env.example` del snapshot auditado contiene `true`, por lo que debe revisarse antes de levantar el entorno.
+
+---
+
+## 10. Hallazgos, remediación, puntuación e informes
+
+### 10.1 Normalización
+
+`server/findings.py` centraliza la normalización y deduplicación de hallazgos procedentes de distintos módulos. Esto permite consolidar resultados en una representación común para su visualización, priorización y reporte.
+
+### 10.2 Ciclo de remediación
+
+El backend incorpora operaciones para modificar el estado de hallazgos y registrar verificaciones. En el código se utilizan estados como:
+
+- `pending`
+- `in_remediation`
+- `fixed_pending_verification`
+- `verified`
+- `reopened`
+
+La verificación debe basarse en evidencia; cambiar una etiqueta no equivale a demostrar que una vulnerabilidad desapareció. Las operaciones correspondientes están en `server/remediation.py`, `server/remediation_store.py` y las rutas de hallazgos.
+
+### 10.3 Puntuación
+
+`server/utils/scoring.py` calcula una puntuación y una clasificación a partir de los hallazgos normalizados y de reglas de ponderación. La puntuación es un mecanismo interno de priorización: no equivale a una certificación, auditoría formal, garantía de ausencia de vulnerabilidades ni medida universal de riesgo.
+
+### 10.4 Reportes
+
+`server/utils/reporter.py` soporta los formatos:
+
+- HTML
+- JSON
+- PDF
+- CSV
+
+El reporte puede incluir datos de target, tecnologías, puertos, hallazgos y resumen. Los archivos se generan en el directorio de reportes configurado y se persisten en el volumen `scan-reports` en el despliegue Docker observado.
+
+---
+
+## 11. API y comunicación entre componentes
+
+### 11.1 Comunicación frontend/backend
+
+`next.config.mjs` declara una reescritura de `/api/:path*` hacia `BACKEND_URL`, cuyo valor por defecto es `http://localhost:5000`. En Docker Compose, el frontend utiliza `http://api:5000` para el backend interno.
+
+### 11.2 Autenticación
+
+El decorador `require_token` consulta `API_TOKEN`. Si la variable tiene valor, acepta el token mediante la cabecera `X-API-Token` o el parámetro `api_token`. Si `API_TOKEN` está vacío, el decorador no exige autenticación y deja pasar la solicitud. Esto está expresamente indicado por el código y es un riesgo para cualquier servicio expuesto.
+
+No debe utilizarse un valor `NEXT_PUBLIC_*` como secreto: las variables con ese prefijo se incorporan al código accesible por el navegador. El token del backend no debe considerarse secreto frente al usuario que carga el frontend.
+
+### 11.3 Especificación OpenAPI
+
+La especificación conservada está en `server/openapi.yaml` y se publica mediante `GET /api/openapi.yaml`. El archivo es OpenAPI 3.0.3, pero el inventario de rutas del backend es más amplio que los recursos que aparecen documentados en esa especificación. `api.md` proporciona el inventario operativo observado; el YAML debe completarse y alinearse como una tarea específica.
+
+---
+
+## 12. Infraestructura Docker
+
+### 12.1 Servicios
+
+El `docker-compose.yml` revisado define doce servicios:
+
+| Servicio | Función | Puerto publicado en el host |
+|---|---|---:|
+| `frontend` | Aplicación Next.js | 3000 |
+| `api` | Backend Flask/Gunicorn | 5000 |
+| `celery-worker` | Procesamiento asíncrono | No publicado |
+| `celery-beat` | Programación de tareas | No publicado |
+| `redis` | Broker, caché y datos | 127.0.0.1:6379 |
+| `zap` | OWASP ZAP daemon | 8080 |
+| `sqlmapapi` | API de SQLMap | 127.0.0.1:8775 |
+| `juice-shop` | Laboratorio OWASP Juice Shop | 3001 |
+| `dvwa` | Laboratorio DVWA | 3002 |
+| `dvwa-db` | Base de datos DVWA | No publicado |
+| `webgoat` | Laboratorio WebGoat | 3003 |
+| `msfrpcd` | Servicio RPC de Metasploit | No publicado |
+
+Los puertos publicados como `3000:3000`, `5000:5000`, `8080:8080` y los de laboratorios normalmente se enlazan a las interfaces del host según Docker. Redis y SQLMap API se restringen explícitamente a `127.0.0.1` en el mapeo de puertos.
+
+### 12.2 Redes
+
+- `pentawark-net`: red bridge para frontend, API, Redis y servicios internos relacionados.
+- `lab-net`: red bridge independiente para laboratorios y componentes que deben alcanzarlos.
+
+Las subredes definidas en el Compose revisado son `172.20.0.0/16` y `172.21.0.0/16`, respectivamente. La segmentación de redes ayuda a separar tráfico, pero no sustituye firewall del host, autenticación ni revisión de puertos publicados.
+
+### 12.3 Volúmenes
+
+El Compose declara `redis-data`, `scan-reports`, `dvwa-db-data`, `msf-data`, `nuclei-templates`, `dependency-check-data`, `juice-shop-data` y `webgoat-data`.
+
+`docker compose down` detiene y elimina los contenedores/redes del proyecto sin pedir borrar los volúmenes. `docker compose down -v` también elimina volúmenes declarados y puede borrar datos persistentes; debe utilizarse solo con una decisión explícita y respaldo previo.
+
+### 12.4 Advertencia de exposición
+
+En el Compose observado, los puertos de API, ZAP y laboratorios están publicados sin un enlace explícito a `127.0.0.1`. Antes de usarlo en una red compartida, se debe restringir la exposición mediante firewall, cambios de bind o proxy autenticado. No se debe asumir que por estar en Docker los servicios no son accesibles desde otros equipos.
+
+---
+
+## 13. Configuración y variables de entorno
+
+La plantilla de referencia está en `.env.example`. Se copia a `.env` en la raíz del proyecto y debe mantenerse fuera del control de versiones.
+
+| Variable | Propósito |
+|---|---|
+| `SECRET_KEY` | Clave de Flask para funciones criptográficas/sesión. Debe ser aleatoria y privada. |
+| `API_TOKEN` | Token exigido por las rutas que usan `require_token`; vacío significa que el decorador no autentica. |
+| `REDIS_PASSWORD` | Contraseña de Redis. |
+| `ZAP_API_KEY` | Clave de la API de ZAP. |
+| `SQLMAP_API_PASSWORD` | Contraseña de SQLMap API. |
+| `MSF_PASSWORD` | Contraseña de RPC Metasploit. |
+| `VIRUSTOTAL_API_KEY` | Acceso a VirusTotal. |
+| `ABUSEIPDB_API_KEY` | Acceso a AbuseIPDB. |
+| `GOOGLE_SAFE_BROWSING_API_KEY` | Acceso a Google Safe Browsing. |
+| `NVD_API_KEY` | Acelera consultas/sincronización de NVD para Dependency-Check. |
+| `JOB_BACKEND` | `auto`, `celery` o `thread`. |
+| `CELERY_WORKER_CONCURRENCY` | Concurrencia del worker. |
+| `SCHEDULER_POLL_SECONDS` | Intervalo del proceso programador. |
+| `OSINT_CACHE_TTL_SECONDS` | TTL de caché OSINT. |
+| `CODE_SCAN_MAX_ZIP_MB` | Tamaño máximo de ZIP. |
+| `CODE_SCAN_VAULT_KEY` | Clave compartida API/worker para la custodia cifrada de material criptográfico. |
+| `CODE_SCAN_VAULT_TTL` | Tiempo de vida de la custodia. |
+| `CODE_SCAN_ALLOW_PRIVATE_WITHOUT_TOKEN` | Excepción de acceso a inspección privada de llaves; debe permanecer `false` salvo laboratorio aislado y controlado. |
+| `CODE_SCAN_REVEAL_SECRETS` | Controla si los secretos completos se revelan en resultados/reportes. El `.env.example` auditado lo establece en `true`; revisar y cambiar a `false` antes de ejecutar con datos reales. |
+| `RESTRICT_TO_LAB_TARGETS` | Restringe los targets a los laboratorios cuando su valor es `true`; el Compose auditado lo establece en `false`. |
+| `ALLOWED_LAB_TARGETS` | Targets de laboratorio reconocidos por el backend. |
+| `SMTP_*`, `NOTIFY_EMAIL_TO` | Configuración opcional de correo. |
+| `WEBHOOK_URL` y variables relacionadas | Notificaciones opcionales por webhook. |
+
+También existen variables de timeout por herramienta. Sus valores se definen en `.env.example`, `docker-compose.yml` y el backend; consultar los archivos de configuración vigentes antes de asumir un timeout uniforme.
+
+---
+
+## 14. Seguridad, límites conocidos y decisiones pendientes
+
+Esta sección es deliberadamente explícita: documentar un riesgo es preferible a ocultarlo tras una afirmación general de “seguro”.
+
+### 14.1 Controles observados
+
+- El backend usa un decorador `require_token` en muchas rutas.
+- Se implementan límites de frecuencia en endpoints de análisis.
+- Redis y SQLMap API se publican en `127.0.0.1` en el host.
+- El backend Docker añade opciones de seguridad, capacidades de red específicas y `no-new-privileges`.
+- El frontend declara encabezados como `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`.
+- El generador de reportes aplica sanitización de HTML para los datos que inserta.
+- Hay circuit breakers para ciertas integraciones y herramientas.
+
+### 14.2 Riesgos y discrepancias que no deben ocultarse
+
+1. **Autenticación condicional:** `.env.example` deja `API_TOKEN` vacío. En ese caso, `require_token` no exige token. Además, `/api/health`, `/api/openapi.yaml`, `/api/config`, las rutas de control de laboratorios y `/api/metrics` no aplican `require_token` en el snapshot revisado.
+2. **Token público en frontend:** Compose pasa `API_TOKEN` a `NEXT_PUBLIC_API_TOKEN`. Los valores `NEXT_PUBLIC_*` son accesibles en el cliente; no pueden ser la única barrera de seguridad de una API expuesta.
+3. **Targets no restringidos por defecto:** Compose establece `RESTRICT_TO_LAB_TARGETS=false`. La validación revisada admite targets externos y direcciones privadas; bloquea loopback y patrones concretos. No debe describirse el despliegue por defecto como “solo laboratorio”.
+4. **Puertos publicados:** API, ZAP y los laboratorios tienen puertos publicados sin bind explícito a loopback en el Compose revisado.
+5. **Valores de ejemplo:** `.env.example` incluye contraseñas y claves de desarrollo. Deben sustituirse por secretos aleatorios antes de compartir la red o alojar el servicio.
+6. **Exposición de secretos:** `CODE_SCAN_REVEAL_SECRETS=true` aparece en `.env.example` del snapshot. Se recomienda `false` como política operativa, salvo inspección controlada con necesidad justificada.
+7. **CSP:** la política de seguridad de contenido incluye `unsafe-inline` y `unsafe-eval` en `script-src`, y `unsafe-inline` en `style-src`. No debe describirse como una CSP estricta sin nonce/hash.
+8. **Persistencia de fallback:** si Redis no está disponible, parte del almacenamiento puede recurrir a memoria del proceso; esa memoria no ofrece persistencia durable ante reinicios.
+9. **OpenAPI incompleto/versionado diferente:** el YAML no refleja todas las rutas del backend y presenta una versión distinta de `package.json` y `/api/health`.
+10. **Versión pública del frontend:** `NEXT_PUBLIC_APP_VERSION` está fijada en `3.0.0` pese al paquete/backend `5.0.0`.
+
+### 14.3 Condición recomendada para despliegues no locales
+
+No debe publicarse PentaWark en Internet ni en una red compartida confiando únicamente en los valores de ejemplo. Antes se requiere una revisión de seguridad de despliegue que, como mínimo, resuelva autenticación real en servidor, exposición de secretos, alcance de targets, acceso a laboratorios y puertos publicados. Las recomendaciones de este párrafo son tareas de hardening, no controles que se afirme que ya están implantados.
+
+---
+
+## 15. Pruebas, comandos de desarrollo y mantenimiento
+
+### 15.1 Frontend
+
+Requisitos declarados:
+
+- Node.js `>=20`.
+- pnpm `>=8`.
+- `packageManager` declarado: `pnpm@8.15.0`.
+
+Comandos disponibles en `package.json`:
 
 ```bash
-nmap -sV -sC -O --script=banner,version -T4 -p <puertos> --open -oX - <hostname>
+pnpm install
+pnpm dev
+pnpm type-check
+pnpm check:skills
+pnpm build
+pnpm start
+pnpm format:check
 ```
 
-**Detección dinámica de puertos:** Si la URL usa un puerto fuera del rango 1-1000 (como `3001` de Juice Shop), lo agrega automáticamente a la lista de puertos a escanear.
+`lint` está definido como `next lint` en el `package.json` del snapshot. Dado que la versión declarada de Next.js es 16, conviene verificar ese comando con la instalación efectiva antes de documentarlo como validación garantizada.
+
+### 15.2 Backend
+
+Las dependencias Python se declaran en `server/requirements.txt`. El repositorio incluye pruebas dentro de `server/tests/`. La forma de ejecutarlas puede depender del entorno y de las dependencias del contenedor; verificar el comando exacto disponible en la configuración actual antes de usarlo como criterio de release.
+
+### 15.3 Scripts raíz
+
+- `start.sh`: verifica Docker y Compose, crea `.env` desde `.env.example` si falta, construye API/SQLMap API y frontend, y arranca Redis, ZAP, laboratorios, Metasploit, API y frontend. **No arranca explícitamente `celery-worker` ni `celery-beat`.**
+- `verify.sh`: script Bash para revisar contenedores, endpoints, laboratorios, algunas herramientas y Redis. Requiere un entorno compatible con Bash y Docker Compose.
+- Para iniciar todos los servicios definidos en Compose, usar `docker compose up -d --build` y verificar con `docker compose ps`.
 
 ---
 
-### 6.3 🔑 Patator — Prueba de Contraseñas
+## 16. Convenciones de evolución del proyecto
 
-**¿Qué hace?** Prueba combinaciones de usuario/contraseña comunes para detectar credenciales débiles.
-
-**Credenciales probadas (selección):**
-
-- Usuarios: `admin`, `administrator`, `guest`, `root`, `user`, `test`, `demo`
-- Contraseñas: `password`, `admin123`, `123456`, `admin`, `root`, `pass`, `test`
-
-**Resultado:** Si encuentra credenciales válidas, las reporta como vulnerabilidad de tipo "brute force" y usa la cookie de sesión obtenida para las herramientas siguientes.
-
----
-
-### 6.4 💣 Metasploit — Módulos de Explotación
-
-**¿Qué hace?** Ejecuta módulos auxiliares de Metasploit contra el objetivo a través de una conexión RPC al contenedor `msfrpcd`.
-
-**Módulos ejecutados siempre:**
-
-- `auxiliary/scanner/http/http_version` — Detecta versión del servidor HTTP
-- `auxiliary/scanner/http/options` — Verifica métodos HTTP peligrosos
-- `auxiliary/scanner/http/dir_listing` — Busca listados de directorios
-- `auxiliary/scanner/http/robots_txt` — Lee el archivo robots.txt
-
-**Módulos adicionales según tecnología detectada:** Si Wappalyzer identifica Apache Tomcat, por ejemplo, se ejecutan módulos específicos de Tomcat.
-
-> **Nota:** Si Metasploit no está disponible, el módulo activa automáticamente un modo de simulación sin interrumpir el pipeline.
+1. Mantener independientes las responsabilidades de Pentesting, Huella Digital, OSINT y Code Security.
+2. No mezclar los contextos de estado de Pentesting y Huella Digital.
+3. Separar catálogo visual, contrato de resultados y capacidad de ejecución.
+4. No marcar una Skill como disponible sin una integración real en su módulo.
+5. Documentar endpoints según las rutas implementadas, no solo según el diseño del frontend.
+6. Actualizar esta documentación cuando cambien `docker-compose.yml`, `server/app.py`, los orquestadores o `lib/skills.ts`.
+7. Registrar claramente qué está implementado, qué es configurable y qué queda pendiente.
 
 ---
 
-### 6.5 🔎 ffuf — Fuzzing de Endpoints
-
-**¿Qué hace?** Prueba miles de rutas y nombres de archivo buscando recursos ocultos del sitio.
-
-**Versión:** ffuf v2.1.0 (compilado en Go)
-
-**Ejemplo:** Si el sitio tiene `/admin`, `/backup`, `/api/v1/users`, ffuf los descubrirá aunque no estén enlazados en el sitio.
-
-**Resultado:** Lista de URLs descubiertas con su código HTTP. Estas URLs se inyectan en ZAP para que las escanee.
-
----
-
-### 6.6 📂 Gobuster — Enumeración de Directorios
-
-**¿Qué hace?** Similar a ffuf pero especializado en directorios y archivos, usando listas de palabras más extensas (SecLists, más de 200.000 entradas).
-
-**Versión:** gobuster v3.6.0 (compilado en Go)
-
-**Wordlist automática:**
-
-```
-1º → /usr/share/wordlists/seclists/Discovery/Web-Content/common.txt
-2º → /app/wordlist-common.txt (incluida en el repositorio)
-3º → /usr/share/wordlists/dirb/common.txt
-```
-
----
-
-### 6.7 🕷️ OWASP ZAP — Escaneo Dinámico (DAST)
-
-**¿Qué hace?** Es el escáner más completo. Primero recorre automáticamente el sitio (spider) descubriendo todas las páginas, y luego realiza un ataque activo probando cientos de vulnerabilidades en cada formulario y parámetro encontrado.
-
-**Modo unificado:** ZAP ejecuta Spider + Escaneo Activo en un solo paso unificado. Antes de escanear, recibe las URLs que encontraron ffuf y Gobuster, ampliando su cobertura.
-
-**Políticas de escaneo por laboratorio:**
-
-| Objetivo   | Política ZAP     |
-| ---------- | ---------------- |
-| DVWA       | `Dev Standard`   |
-| WebGoat    | `Dev Standard`   |
-| Juice Shop | `Dev CICD`       |
-| Genérico   | `Default Policy` |
-
----
-
-### 6.8 🎯 Nuclei — Escaneo por Plantillas
-
-**¿Qué hace?** Ejecuta más de 13.000 plantillas de detección de vulnerabilidades conocidas (CVEs, misconfigurations, exposures, etc.).
-
-**Versión:** nuclei v3.2.4 (compilado en Go)
-
-**Plantillas usadas por laboratorio:**
-
-| Objetivo   | Tags de plantillas                                             |
-| ---------- | -------------------------------------------------------------- |
-| Juice Shop | `cve, sqli, xss, jwt, cors, ssrf, owasp, swagger, api, nodejs` |
-| DVWA       | `cve, sqli, xss, lfi, rce, rfi, default-login, misconfig, php` |
-| WebGoat    | `cve, sqli, xss, jwt, xxe, ssrf, cors, java, spring`           |
-
----
-
-### 6.9 💉 InjectionScanner — Módulo Propio
-
-**¿Qué hace?** Es el módulo desarrollado desde cero para este proyecto (1.720 líneas de Python). Detecta activamente 10 tipos de inyección:
-
-| #   | Técnica                 | ¿Qué detecta?                                              |
-| --- | ----------------------- | ---------------------------------------------------------- |
-| 1   | **SQL Injection**       | Error-based, UNION, Boolean-Blind, Time-Blind, Auth-Bypass |
-| 2   | **NoSQL Injection**     | Operadores MongoDB (`$gt`, `$ne`, regex bypass)            |
-| 3   | **XPath Injection**     | Auth bypass, error-based                                   |
-| 4   | **XXE (XML Injection)** | Lectura de archivos del servidor, OOB, blind               |
-| 5   | **XSS**                 | Reflected, Stored, DOM-based                               |
-| 6   | **Command Injection**   | Ejecución de comandos OS con `;`, `\|`, backticks          |
-| 7   | **Path Traversal**      | LFI, escape de directorios (`../../../etc/passwd`)         |
-| 8   | **SSRF**                | Acceso a hosts internos, bypass de CORS                    |
-| 9   | **SSTI**                | Evaluación de templates (Jinja2, Twig, Freemarker)         |
-| 10  | **LDAP Injection**      | Filter bypass en directorios LDAP                          |
-
-> **Fallback:** Si el módulo no está disponible, el sistema usa SQLMap automáticamente.
-
----
-
-### 6.10 🔍 Searchsploit — Buscador de Exploits
-
-**¿Qué hace?** Toma las tecnologías detectadas por Wappalyzer y los CVEs encontrados por Nuclei, y busca en la base de datos local de ExploitDB si existen exploits públicos para esas vulnerabilidades.
-
-**Comando ejecutado:**
-
-```bash
-searchsploit --json <término>
-```
-
-La opción `--json` produce salida estructurada. La base de datos ExploitDB está instalada localmente en el contenedor (no requiere internet).
-
----
-
-### 6.11 📊 Scoring — Puntuación Final
-
-No es una herramienta externa, sino el módulo `server/utils/scoring.py` que calcula la puntuación de seguridad basándose en todos los resultados recopilados.
-
----
-
-## 7. Utilidades del Backend
-
-### 7.1 Sistema de Puntuación (`server/utils/scoring.py`)
-
-Calcula una puntuación de 0 a 100 usando un sistema de penalizaciones ponderado:
-
-```
-Puntuación inicial: 100 puntos
-
-Por cada vulnerabilidad encontrada, se resta:
-  - Crítica:  -20 puntos
-  - Alta:     -10 puntos
-  - Media:     -5 puntos
-  - Baja:      -2 puntos
-  - Info:     -0.5 puntos
-
-Si hay un exploit público para una vulnerabilidad encontrada:
-  - Penalización adicional: -8 puntos
-
-Si hay exploits sin vulnerabilidad correlacionada:
-  - Penalización: -3 puntos por exploit
-
-Si se encontraron credenciales débiles (brute force exitoso):
-  - Penalización adicional: -10 puntos
-
-Resultado final: máximo 100, mínimo 0
-```
-
-**Escala de calificación:**
-
-| Puntuación | Letra | Nivel de Riesgo |
-| ---------- | ----- | --------------- |
-| 95 - 100   | A+    | BAJO            |
-| 90 - 94    | A     | BAJO            |
-| 85 - 89    | A-    | BAJO            |
-| 80 - 84    | B+    | BAJO            |
-| 75 - 79    | B     | BAJO            |
-| 70 - 74    | B-    | MEDIO           |
-| 65 - 69    | C+    | MEDIO           |
-| 60 - 64    | C     | MEDIO           |
-| 55 - 59    | C-    | MEDIO           |
-| 50 - 54    | D+    | ALTO            |
-| 45 - 49    | D     | ALTO            |
-| 40 - 44    | D-    | ALTO            |
-| 0 - 39     | F     | CRÍTICO         |
-
-### 7.2 Generador de Reportes (`server/utils/reporter.py`)
-
-Genera reportes exportables en 4 formatos (1.382 líneas):
-
-| Formato  | ¿Cómo se genera?                             | ¿Para qué sirve?                        |
-| -------- | -------------------------------------------- | --------------------------------------- |
-| **HTML** | Estilos CSS embebidos, sanitización XSS      | Reporte visual completo para presentar  |
-| **PDF**  | HTML convertido con `pdfkit` + `wkhtmltopdf` | Documento imprimible y enviable         |
-| **JSON** | Datos completos en formato estructurado      | Integración con otras herramientas      |
-| **CSV**  | Solo vulnerabilidades en tabla               | Importar en Excel o sistemas de tickets |
-
-**Secciones del reporte HTML:**
-
-- Encabezado con metadata (ID de escaneo, target, duración)
-- Panel de puntuación visual con grade y nivel de riesgo
-- Recomendaciones priorizadas (URGENTE / ALTO / MEDIO)
-- Tabla de vulnerabilidades ordenada por severidad
-- Tecnologías detectadas, puertos abiertos, directorios descubiertos
-- Hallazgos de Metasploit y exploits correlacionados
-
-### 7.3 Internacionalización (`server/utils/i18n_backend.py`)
-
-El backend detecta el idioma preferido del usuario desde el header `Accept-Language` de la petición HTTP y responde en español o inglés automáticamente. Los textos están en `server/locales/es.json` y `server/locales/en.json`.
-
----
-
-## 8. Frontend — La Interfaz de Usuario
-
-### 8.1 Stack tecnológico
-
-| Tecnología          | Versión       | ¿Para qué sirve?                                        |
-| ------------------- | ------------- | ------------------------------------------------------- |
-| **Next.js**         | 16.2.9        | Framework React con App Router                          |
-| **React**           | 19.2.7        | Librería de interfaz de usuario                         |
-| **TypeScript**      | 5.4           | Tipado estático (evita errores en tiempo de desarrollo) |
-| **Tailwind CSS**    | 3.4           | Sistema de estilos por clases utilitarias               |
-| **Shadcn/ui**       | (componentes) | Componentes accesibles sobre Radix UI                   |
-| **TanStack Query**  | 5.28          | Manejo de peticiones HTTP y caché                       |
-| **React Hook Form** | 7.51          | Formularios con validación                              |
-| **Zod**             | 3.22          | Validación de esquemas de datos                         |
-| **Recharts**        | 2.12          | Gráficos y visualizaciones                              |
-| **Lucide React**    | 0.400         | Iconos SVG                                              |
-| **Sonner**          | 1.4           | Notificaciones toast                                    |
-| **pnpm**            | 8.15          | Gestor de paquetes (reemplaza npm)                      |
-| **Node.js**         | ≥20           | Entorno de ejecución                                    |
-
-### 8.2 Páginas principales
-
-**`app/scanner/page.tsx` — El escáner:**
-
-- Formulario para ingresar la URL objetivo
-- Selector rápido de laboratorios (1 clic para escanear DVWA, Juice Shop o WebGoat)
-- Checkboxes para seleccionar qué herramientas activar
-- Panel de progreso en tiempo real (polling cada 2 segundos)
-- Dashboard de resultados al finalizar
-
-**`app/history/page.tsx` — El historial:**
-
-- Lista de los últimos 100 escaneos realizados
-- Filtros por estado, target y fecha
-- Acceso rápido a reportes anteriores
-
-**`app/lab/page.tsx` — El laboratorio:**
-
-- Estado en tiempo real de los contenedores DVWA, Juice Shop y WebGoat
-- Botones para iniciar/detener cada laboratorio
-- URLs de acceso directo a cada laboratorio
-
-**`app/docs/page.tsx` — La documentación:**
-
-- Documentación integrada en la interfaz
-- Renderiza los archivos Markdown de `/public/docs/`
-
-### 8.3 Componentes principales
-
-**`components/scan-form.tsx`**
-El formulario de inicio. Permite ingresar cualquier URL, seleccionar un laboratorio con un clic, elegir herramientas y configurar opciones avanzadas (dry-run, circuit breaker).
-
-**`components/scan-progress.tsx`**
-Muestra el progreso del escaneo en tiempo real:
-
-- Lista de pasos con íconos de estado (pendiente / ejecutando / completado / error)
-- Barra de progreso global con porcentaje
-- Timer con duración del escaneo
-- Polling automático cada 2 segundos
-
-**`components/results-dashboard.tsx`** (el más grande, ~62 KB)
-Muestra todos los resultados organizados en pestañas:
-
-- 🛡️ Vulnerabilidades (filtradas por severidad)
-- 🔧 Tecnologías detectadas
-- 🔌 Puertos abiertos
-- 📂 Directorios encontrados
-- 💉 Inyecciones SQL
-- 🎯 Hallazgos de Nuclei
-- 🔑 Credenciales encontradas
-- 💣 Exploits correlacionados
-- 🔫 Resultados de Metasploit
-
-### 8.4 Cliente de API (`lib/api-client.ts`)
-
-Centraliza todas las llamadas HTTP al backend con tipos TypeScript:
-
-```typescript
-// Funciones principales
-startScan(target, options)        → POST /api/scan
-getScanResults(jobId)             → GET  /api/scan/<id>/status
-getScanHistory()                  → GET  /api/history
-deleteScan(scanId)                → DELETE /api/scan/<id>
-downloadReport(scanId, format)    → GET  /api/scan/<id>/report?format=html|pdf|json|csv
-getLabStatus()                    → GET  /api/lab/status
-startLab(labId)                   → POST /api/lab/<id>/start
-stopLab(labId)                    → POST /api/lab/<id>/stop
-```
-
-### 8.5 Estado global (`lib/scan-context.tsx`)
-
-Usa React Context para compartir el estado del escaneo entre todos los componentes:
-
-```typescript
-{
-  currentScan: ScanResults | null; // Resultados del escaneo actual
-  isScanning: boolean; // ¿Hay un escaneo en curso?
-  error: string | null; // Mensaje de error si algo falla
-  startScan(target, options); // Función para iniciar
-  cancelScan(); // Función para cancelar
-  clearResults(); // Limpiar resultados
-}
-```
-
----
-
-## 9. Infraestructura Docker
-
-### 9.1 Los 10 servicios
-
-| Servicio     | Container             | Imagen                  | Puerto local        | ¿En qué red?            |
-| ------------ | --------------------- | ----------------------- | ------------------- | ----------------------- |
-| `frontend`   | `pentawark-frontend`  | Imagen propia (Node.js) | `3000`              | pentawark-net           |
-| `api`        | `pentawark-api`       | Imagen propia (Python)  | `5000`              | pentawark-net + lab-net |
-| `redis`      | `pentawark-redis`     | `redis:7-alpine`        | `6379` (solo local) | pentawark-net           |
-| `zap`        | `pentawark-zap`       | `zaproxy:stable`        | `8080`              | pentawark-net + lab-net |
-| `sqlmapapi`  | `pentawark-sqlmapapi` | Imagen propia (Python)  | `8775` (solo local) | pentawark-net + lab-net |
-| `msfrpcd`    | `pentawark-msfrpcd`   | `metasploit-framework`  | `55553`             | pentawark-net + lab-net |
-| `juice-shop` | `juice-shop`          | `juice-shop:v17.0.0`    | `3001`              | lab-net                 |
-| `dvwa`       | `dvwa`                | `dvwa:latest`           | `3002`              | lab-net                 |
-| `dvwa-db`    | `dvwa-db`             | `mariadb:10.11`         | — (interno)         | lab-net                 |
-| `webgoat`    | `webgoat`             | `webgoat:latest`        | `3003`              | lab-net                 |
-
-### 9.2 ¿Cómo se construye el backend?
-
-La imagen Docker del backend (`server/Dockerfile`) instala todo lo necesario partiendo de `python:3.11-slim-bookworm`:
-
-1. **Paquetes del sistema:** `nmap`, `patator`, `curl`, `git`, `wkhtmltopdf`
-2. **Go 1.22.5** — instalado manualmente (la versión de Debian es demasiado antigua)
-3. **SQLMap** — clonado desde GitHub en `/opt/sqlmap`
-4. **Herramientas Go:** `gobuster v3.6.0`, `ffuf v2.1.0`, `nuclei v3.2.4`
-5. **SecLists** — clonado en `/opt/SecLists` (~1.5 GB de wordlists)
-6. **ExploitDB** — clonado en `/opt/exploitdb`
-7. **Usuario no-root** `scanner` — el backend no corre como root
-8. **Templates de Nuclei** — ~13.000 plantillas de vulnerabilidades
-9. **Gunicorn** — servidor de producción con timeout de 1 hora
-
-### 9.3 ¿Cómo se construye el frontend?
-
-La imagen del frontend (`Dockerfile.frontend`) usa **multi-stage build**:
-
-- **Stage 1 (deps):** Instala dependencias con pnpm
-- **Stage 2 (builder):** Construye Next.js con `pnpm build`
-- **Stage 3 (runner):** Solo el output compilado (más pequeño y seguro)
-
-### 9.4 Volúmenes persistentes
-
-Los datos que deben sobrevivir a reinicios del contenedor se guardan en volúmenes:
-
-| Volumen            | ¿Qué guarda?                                        |
-| ------------------ | --------------------------------------------------- |
-| `redis-data`       | Historial de escaneos                               |
-| `scan-reports`     | Reportes generados (HTML, PDF, JSON, CSV)           |
-| `dvwa-db-data`     | Base de datos de DVWA                               |
-| `msf-data`         | Configuración de Metasploit                         |
-| `nuclei-templates` | Templates de Nuclei (se actualizan automáticamente) |
-| `juice-shop-data`  | Datos de Juice Shop                                 |
-| `webgoat-data`     | Datos de WebGoat                                    |
-
-### 9.5 Health Checks (verificación de salud)
-
-Todos los servicios tienen un sistema de verificación automática que Docker revisa periódicamente:
-
-| Servicio  | Verificación                      | Intervalo        |
-| --------- | --------------------------------- | ---------------- |
-| `redis`   | `redis-cli ping`                  | Cada 10 segundos |
-| `api`     | `curl /api/health`                | Cada 30 segundos |
-| `zap`     | `curl /JSON/core/view/version/`   | Cada 30 segundos |
-| `dvwa`    | `curl localhost:80`               | Cada 30 segundos |
-| `msfrpcd` | `echo > /dev/tcp/localhost/55553` | Cada 30 segundos |
-
----
-
-## 10. Pipeline de Escaneo — Los 11 Pasos
-
-Cuando el usuario inicia un escaneo, el orquestador ejecuta las herramientas en este orden preciso:
-
-```
-🚀 INICIO DEL ESCANEO
-       │
-       ▼
-🔐 [Pre-paso] Auto-login → obtiene cookie de sesión
-       │
-       ├─ Paso 1 ─ 🔍 Wappalyzer
-       │            Detecta tecnologías del sitio
-       │            → Resultado: lista de tecnologías con versiones
-       │
-       ├─ Paso 2 ─ 🗺️ Nmap
-       │            Escanea puertos 1-1000 (+ puerto del target si está fuera del rango)
-       │            → Resultado: lista de puertos abiertos con servicios
-       │
-       ├─ Paso 3 ─ 🔑 Patator ← COOKIE DISPONIBLE A PARTIR DE AQUÍ
-       │            Prueba credenciales comunes
-       │            → Resultado: credenciales válidas (si encuentra alguna)
-       │
-       ├─ Paso 4 ─ 💣 Metasploit
-       │            Ejecuta módulos auxiliares según tecnologías detectadas
-       │            → Resultado: hallazgos específicos de MSF
-       │
-       ├─ Paso 5 ─ 🔎 ffuf
-       │            Fuzzea rutas y endpoints del sitio
-       │            → Resultado: lista de URLs descubiertas
-       │
-       ├─ Paso 6 ─ 📂 Gobuster
-       │            Enumera directorios con wordlist de SecLists
-       │            → Resultado: directorios y archivos encontrados
-       │
-       ├─ Paso 7 ─ 🕷️ ZAP Full Scan (Spider + Escaneo Activo)
-       │            Inyecta URLs de ffuf y Gobuster, luego escanea todo
-       │            → Resultado: vulnerabilidades web (XSS, SQLi, CSRF, etc.)
-       │
-       ├─ Paso 8 ─ 🎯 Nuclei
-       │            Corre ~13.000 plantillas de vulnerabilidades
-       │            → Resultado: CVEs y misconfigurations detectadas
-       │
-       ├─ Paso 9 ─ 💉 InjectionScanner / SQLMap (fallback)
-       │            10 técnicas de inyección activa
-       │            → Resultado: vulnerabilidades de inyección detalladas
-       │
-       ├─ Paso 10 ─ 🔍 Searchsploit
-       │             Busca exploits para tecnologías y CVEs detectados
-       │             → Resultado: exploits públicos aplicables
-       │
-       └─ Paso 11 ─ 📊 Scoring
-                    Calcula puntuación y genera recomendaciones
-                    → Resultado: score 0-100, grade A-F, nivel de riesgo, recomendaciones
-
-✅ FIN DEL ESCANEO → Resultados disponibles para descarga en 4 formatos
-```
-
-**Resultado completo guardado en Redis:**
-
-```json
-{
-  "id": "uuid-del-escaneo",
-  "target": "http://dvwa:80",
-  "status": "completed",
-  "startTime": "2026-07-01T10:00:00Z",
-  "endTime": "2026-07-01T10:35:00Z",
-  "technologies": [...],
-  "ports": [...],
-  "directories": [...],
-  "vulnerabilities": [...],
-  "exploits": [...],
-  "metasploit": [...],
-  "nuclei_findings": [...],
-  "sqli_results": [...],
-  "brute_force_results": [...],
-  "ffuf_endpoints": [...],
-  "score": {
-    "total": 45,
-    "grade": "D",
-    "breakdown": {"critical": 1, "high": 2, "medium": 5, "low": 8, "info": 12},
-    "riskLevel": "HIGH",
-    "recommendations": [...]
-  }
-}
-```
-
----
-
-## 11. API REST — Cómo Habla el Sistema
-
-La API usa el formato REST con JSON. Todos los endpoints usan el prefijo `/api/`.
-
-### 11.1 Verificar que todo funciona
-
-```
-GET /api/health
-```
-
-**Respuesta esperada:**
-
-```json
-{
-  "status": "healthy",
-  "version": "5.0.0",
-  "storage": "connected",
-  "zap_configured": true,
-  "tools": [
-    "wappalyzer",
-    "nmap",
-    "gobuster",
-    "zap",
-    "searchsploit",
-    "metasploit",
-    "nuclei",
-    "sqlmap",
-    "injection_scanner",
-    "patator",
-    "ffuf"
-  ]
-}
-```
-
-### 11.2 Iniciar un escaneo
-
-```
-POST /api/scan
-Content-Type: application/json
-```
-
-**Cuerpo de la petición:**
-
-```json
-{
-  "target": "http://dvwa:80",
-  "options": {
-    "tools": {
-      "wappalyzer": true,
-      "nmap": true,
-      "gobuster": true,
-      "zap": true,
-      "nuclei": true,
-      "sqlmap": true,
-      "patator": true,
-      "ffuf": true,
-      "metasploit": false,
-      "searchsploit": true
-    },
-    "dry_run": false
-  }
-}
-```
-
-**Respuesta:**
-
-```json
-{ "jobId": "550e8400-e29b-41d4-a716-446655440000", "status": "running" }
-```
-
-**Posibles errores:**
-
-| Código | Significado                                             |
-| ------ | ------------------------------------------------------- |
-| `400`  | JSON inválido o URL vacía                               |
-| `401`  | Token de autenticación incorrecto                       |
-| `403`  | Target no permitido (modo laboratorio estricto)         |
-| `422`  | URL no accesible (DNS o TCP fallido)                    |
-| `429`  | Límite de peticiones excedido o circuit breaker abierto |
-
-### 11.3 Consultar el estado de un escaneo
-
-```
-GET /api/scan/<jobId>/status
-```
-
-El frontend llama a este endpoint cada 2 segundos para actualizar la barra de progreso. Devuelve el objeto completo con todos los resultados parciales disponibles hasta ese momento.
-
-### 11.4 Descargar el reporte
-
-```
-GET /api/scan/<jobId>/report?format=html
-GET /api/scan/<jobId>/report?format=pdf
-GET /api/scan/<jobId>/report?format=json
-GET /api/scan/<jobId>/report?format=csv
-```
-
-El archivo se descarga con el nombre `security-report-<jobId>.<formato>`.
-
-### 11.5 Ver historial de escaneos
-
-```
-GET /api/history
-```
-
-Devuelve los últimos 100 escaneos ordenados por fecha descendente.
-
-### 11.6 Eliminar un escaneo
-
-```
-DELETE /api/scan/<jobId>
-```
-
-### 11.7 Control del laboratorio
-
-```
-GET  /api/lab/status           → Estado de los contenedores del lab
-POST /api/lab/juice-shop/start → Iniciar Juice Shop
-POST /api/lab/dvwa/stop        → Detener DVWA
-```
-
----
-
-## 12. Variables de Configuración
-
-Todas las variables se definen en el archivo `.env` en la raíz del proyecto.
-
-### Variables principales
-
-| Variable                  | Valor por defecto         | ¿Para qué sirve?                                                           |
-| ------------------------- | ------------------------- | -------------------------------------------------------------------------- |
-| `SECRET_KEY`              | _(sin valor)_             | Clave secreta de Flask. Generar con: `openssl rand -hex 32`                |
-| `FLASK_ENV`               | `development`             | Modo de Flask (`development` o `production`)                               |
-| `REDIS_PASSWORD`          | `changeme-redis-password` | Contraseña de Redis                                                        |
-| `ZAP_API_KEY`             | `pentawark-dev-key-2024`  | Clave de acceso a la API de ZAP                                            |
-| `MSF_PASSWORD`            | `msf`                     | Contraseña del daemon de Metasploit                                        |
-| `API_TOKEN`               | _(vacío)_                 | Token de autenticación de la API. Si está vacío, no requiere autenticación |
-| `RESTRICT_TO_LAB_TARGETS` | `false`                   | Si `true`, solo permite escanear los laboratorios internos                 |
-| `GUNICORN_TIMEOUT`        | `3600`                    | Máximo de segundos que puede durar un escaneo                              |
-
-### Timeouts por herramienta (en segundos)
-
-| Variable                    | Valor predeterminado | Herramienta                 |
-| --------------------------- | -------------------- | --------------------------- |
-| `SCAN_TIMEOUT_WAPPALYZER`   | 60                   | Detector de tecnologías     |
-| `SCAN_TIMEOUT_NMAP`         | 300                  | Escáner de puertos          |
-| `SCAN_TIMEOUT_FFUF`         | 300                  | Fuzzing de endpoints        |
-| `SCAN_TIMEOUT_GOBUSTER`     | 300                  | Enumeración de directorios  |
-| `SCAN_TIMEOUT_ZAP`          | 1200                 | Escaneo DAST (el más lento) |
-| `SCAN_TIMEOUT_NUCLEI`       | 1200                 | Escaneo por plantillas      |
-| `SCAN_TIMEOUT_SQLMAP`       | 600                  | Detección de SQLi           |
-| `SCAN_TIMEOUT_PATATOR`      | 180                  | Brute force                 |
-| `SCAN_TIMEOUT_METASPLOIT`   | 900                  | Módulos MSF                 |
-| `SCAN_TIMEOUT_SEARCHSPLOIT` | 120                  | Búsqueda de exploits        |
-| `SCAN_TIMEOUT_INJECTION`    | 600                  | InjectionScanner            |
-
-### Variables del frontend
-
-| Variable                | Valor por defecto       | Descripción                              |
-| ----------------------- | ----------------------- | ---------------------------------------- |
-| `NEXT_PUBLIC_API_URL`   | `http://localhost:5000` | URL de la API para el navegador          |
-| `NEXT_PUBLIC_API_TOKEN` | _(vacío)_               | Token de autenticación para el navegador |
-
----
-
-## 13. Laboratorio de Seguridad
-
-El sistema incluye tres aplicaciones web vulnerables diseñadas específicamente para practicar seguridad. Están completamente aisladas en la red `lab-net` y no tienen acceso a internet.
-
-### 13.1 🍊 OWASP Juice Shop v17.0.0
-
-**URL local:** `http://localhost:3001`
-**URL interna (Docker):** `http://juice-shop:3000`
-**Tecnología:** Node.js / Koa / SQLite
-
-Es una tienda en línea ficticia con vulnerabilidades OWASP Top 10 2021 deliberadamente introducidas. Es la aplicación de práctica más completa y moderna disponible.
-
-**Credenciales:** `admin@juice-sh.op` / `admin123`
-
-**Vulnerabilidades principales:**
-
-- Acceso a rutas de administración sin autenticación
-- Contraseñas débiles y tokens JWT predecibles
-- SQL Injection en la búsqueda de productos
-- XSS en comentarios y perfiles
-- APIs REST desprotegidas
-
----
-
-### 13.2 💀 DVWA (Damn Vulnerable Web Application)
-
-**URL local:** `http://localhost:3002`
-**URL interna (Docker):** `http://dvwa:80`
-**Tecnología:** PHP / MariaDB 10.11
-
-Aplicación PHP clásica de práctica con vulnerabilidades organizadas en 3 niveles de dificultad. Es el laboratorio más usado en la industria para aprender seguridad.
-
-**Credenciales:** `admin` / `password`
-
-**Nivel de seguridad:** PentaWark fuerza el nivel a `low` automáticamente para que todas las herramientas puedan explotar las vulnerabilidades.
-
-**Módulos vulnerables:**
-
-- `/vulnerabilities/sqli/` — SQL Injection
-- `/vulnerabilities/xss_r/` — XSS Reflejado
-- `/vulnerabilities/xss_s/` — XSS Almacenado
-- `/vulnerabilities/brute/` — Brute Force de login
-- `/vulnerabilities/upload/` — Subida de archivos sin validación
-
----
-
-### 13.3 🐐 WebGoat
-
-**URL local:** `http://localhost:3003`
-**URL interna (Docker):** `http://webgoat:8080`
-**Tecnología:** Java Spring Boot
-
-Aplicación Java con lecciones interactivas que explican cada vulnerabilidad antes de permitir que el usuario la explote.
-
-**Credenciales:** `pentawark` / `Password`
-
-**Particularidades técnicas:**
-
-- Toda la aplicación está bajo el path `/WebGoat/`
-- ffuf hace fuzzing en `/WebGoat/FUZZ`
-- Gobuster enumera desde `<target>/WebGoat`
-- Requiere un GET antes del POST de login (Spring Security)
-
----
-
-## 14. Sistema de Puntuación de Seguridad
-
-### ¿Cómo se calcula?
-
-El sistema parte de 100 puntos y va descontando según los hallazgos:
-
-**Ejemplo real** — sitio con: 1 crítico, 2 altos, 5 medios, 8 bajos, 12 informativos:
-
-```
-100  (inicio)
-- 20 (1 crítico × 20)
-- 20 (2 altos × 10)
-- 25 (5 medios × 5)
-- 16 (8 bajos × 2)
--  6 (12 informativos × 0.5)
-─────
- 13  (puntuación final → Grado: F → Nivel: CRÍTICO)
-```
-
-### Penalizaciones adicionales
-
-| Situación                                      | Penalización extra    |
-| ---------------------------------------------- | --------------------- |
-| Vulnerabilidad con exploit público disponible  | -8 puntos adicionales |
-| Exploit sin vulnerabilidad correlacionada      | -3 puntos             |
-| Credenciales débiles encontradas (brute force) | -10 puntos            |
-
-### Escala completa
-
-| Puntuación | Grado  | Nivel de riesgo | Significado                      |
-| ---------- | ------ | --------------- | -------------------------------- |
-| 95 - 100   | **A+** | BAJO            | Excelente postura de seguridad   |
-| 90 - 94    | **A**  | BAJO            | Muy bueno, solo detalles menores |
-| 85 - 89    | **A-** | BAJO            | Bueno, pocos riesgos bajos       |
-| 80 - 84    | **B+** | BAJO            | Bien, algunas áreas por mejorar  |
-| 75 - 79    | **B**  | BAJO            | Regular, problemas moderados     |
-| 70 - 74    | **B-** | MEDIO           | Regular bajo, varios problemas   |
-| 65 - 69    | **C+** | MEDIO           | Mejoras necesarias               |
-| 60 - 64    | **C**  | MEDIO           | Vulnerabilidades importantes     |
-| 55 - 59    | **C-** | MEDIO           | Brechas de seguridad graves      |
-| 50 - 54    | **D+** | ALTO            | Correcciones urgentes requeridas |
-| 45 - 49    | **D**  | ALTO            | Acción inmediata requerida       |
-| 40 - 44    | **D-** | ALTO            | Situación muy grave              |
-| 0 - 39     | **F**  | CRÍTICO         | Sistema altamente vulnerable     |
-
----
-
-## 15. Generación de Reportes
-
-Los reportes se guardan en el volumen `scan-reports` y se descargan desde la interfaz o directamente desde la API.
-
-### Formatos disponibles
-
-**HTML** — Reporte visual completo
-
-- Estilos CSS embebidos (no requiere conexión)
-- Secciones colapsables por categoría
-- Badges de color según severidad
-- Todo el contenido sanitizado contra XSS
-
-**PDF** — Documento imprimible
-
-- Generado a partir del HTML con `pdfkit` + `wkhtmltopdf`
-- Ideal para entregar como informe formal
-
-**JSON** — Datos estructurados
-
-- Todos los campos del escaneo sin transformaciones
-- Ideal para integrar con otras herramientas (SIEM, ticketing, etc.)
-
-**CSV** — Tabla de vulnerabilidades
-
-- Columnas: nombre, severidad, URL, descripción, solución, herramienta, CVE
-- Ideal para importar en Excel o Jira
-
-### Ubicación de archivos
-
-```
-/app/reports/report-<scan_id>.html
-/app/reports/report-<scan_id>.pdf
-/app/reports/report-<scan_id>.json
-/app/reports/report-<scan_id>.csv
-```
-
-(El directorio `/app/reports/` está mapeado al volumen Docker `scan-reports`)
-
----
-
-## 16. Mecanismos de Protección y Resiliencia
-
-### 16.1 Circuit Breaker (protección contra fallos en cascada)
-
-Si un objetivo falla repetidamente, el sistema "abre el circuito" para no seguir enviando peticiones que van a fallar:
-
-```
-Estado CLOSED (normal)    → Todo funciona
-      │ 3 fallos seguidos
-      ▼
-Estado OPEN (bloqueado)   → Rechaza peticiones con error 429
-      │ Espera 60 segundos
-      ▼
-Estado HALF-OPEN (prueba) → Permite 1 intento
-      │ Si funciona → vuelve a CLOSED
-      │ Si falla   → vuelve a OPEN
-```
-
-Hay dos capas de circuit breaker: una en `app.py` (antes de iniciar el escaneo) y otra dentro del orquestador (durante el pipeline).
-
-### 16.2 Retry con backoff exponencial
-
-Si una herramienta falla temporalmente, el sistema lo intenta de nuevo:
-
-- 1er reintento: espera 1.5 segundos
-- 2do reintento: espera 2.25 segundos (1.5²)
-- Si sigue fallando: continúa con la siguiente herramienta
-
-### 16.3 Aislamiento de red
-
-- Los laboratorios vulnerables solo están en `lab-net` y no pueden comunicarse con el exterior
-- Redis solo acepta conexiones desde el propio servidor (`127.0.0.1:6379`)
-- SQLMap API solo acepta conexiones locales (`127.0.0.1:8775`)
-
-### 16.4 Seguridad del contenedor API
-
-```yaml
-cap_add:
-  - NET_RAW # Permite a nmap hacer escaneos de sockets crudos
-  - NET_ADMIN # Permite a nmap manipular interfaces de red
-security_opt:
-  - no-new-privileges:true # El proceso no puede escalar privilegios
-group_add:
-  - "132" # Grupo Docker (para acceder al socket y controlar labs)
-```
-
-### 16.5 Persistencia anti-OOM
-
-El fallback en memoria tiene un límite de 200 escaneos. Cuando se supera, elimina el más antiguo automáticamente para no agotar la RAM.
-
----
-
-## 17. Scripts de Automatización
-
-### start.sh — Arranque completo en un comando
-
-Automatiza todo el proceso de arranque en el orden correcto:
-
-1. ✅ Verifica que Docker y Docker Compose estén instalados
-2. ✅ Crea `.env` automáticamente si no existe
-3. 🔨 Construye las imágenes `api`, `sqlmapapi` y `frontend`
-4. 🚀 Arranca Redis y espera que responda (PING → PONG)
-5. 🚀 Arranca ZAP en segundo plano
-6. 🚀 Arranca los laboratorios (primero la BD de DVWA, luego DVWA, WebGoat y Juice Shop)
-7. 🚀 Arranca Metasploit en segundo plano
-8. 🚀 Arranca la API y SQLMap API, luego el frontend
-9. 🔍 Verifica `/api/health` hasta que responde (máximo 60 segundos)
-10. 📋 Muestra resumen con todas las URLs y comandos útiles
-
-**Cómo usarlo:**
-
-```bash
-chmod +x start.sh
-bash start.sh
-```
-
-### verify.sh — Diagnóstico completo
-
-Verifica el estado de todos los servicios, endpoints y herramientas instaladas. Útil para diagnosticar problemas después del arranque.
-
-### fix_frontend_dvwa.sh — Corrección específica de DVWA
-
-Resuelve problemas de configuración de DVWA con el frontend en ciertos entornos de laboratorio.
-
----
-
-## 18. Tecnologías y Dependencias Completas
-
-### Backend Python (`server/requirements.txt`)
-
-| Librería            | Versión    | ¿Para qué?                              |
-| ------------------- | ---------- | --------------------------------------- |
-| `flask`             | ≥3.0,<4.0  | Framework web de la API                 |
-| `flask-cors`        | ≥4.0,<5.0  | Permite peticiones desde el frontend    |
-| `flask-limiter`     | ≥3.5,<4.0  | Límite de peticiones por hora           |
-| `requests`          | ≥2.31,<3.0 | Peticiones HTTP (ZAP API, auto-login)   |
-| `redis`             | ≥5.0,<6.0  | Cliente de Redis                        |
-| `pdfkit`            | ≥1.0,<2.0  | Generación de PDFs                      |
-| `pymetasploit3`     | ≥1.0.3     | Cliente RPC de Metasploit               |
-| `python-Wappalyzer` | ≥0.3.1     | Detección de tecnologías web            |
-| `python-dotenv`     | ≥1.0,<2.0  | Lectura de variables del `.env`         |
-| `pydantic`          | ≥2.0,<3.0  | Validación de modelos de datos          |
-| `jinja2`            | ≥3.1,<4.0  | Templates HTML para reportes            |
-| `docker`            | ≥7.1.0     | Control de contenedores del laboratorio |
-| `beautifulsoup4`    | ≥4.12      | Parsing HTML (auto-login, Wappalyzer)   |
-| `gunicorn`          | ≥21.2      | Servidor WSGI de producción             |
-
-### Herramientas instaladas en la imagen Docker
-
-| Herramienta      | Versión | Cómo se instala                                          |
-| ---------------- | ------- | -------------------------------------------------------- |
-| Python           | 3.11    | Imagen base                                              |
-| Go               | 1.22.5  | Descargado manualmente desde `go.dev`                    |
-| Nmap             | sistema | `apt-get install nmap`                                   |
-| Patator          | sistema | `apt-get install patator`                                |
-| SQLMap           | git     | `git clone github.com/sqlmapproject/sqlmap`              |
-| Gobuster         | go      | `go install OJ/gobuster@v3.6.0`                          |
-| ffuf             | go      | `go install ffuf/ffuf@v2.1.0`                            |
-| Nuclei           | go      | `go install projectdiscovery/nuclei@v3.2.4`              |
-| Searchsploit     | git     | `git clone gitlab.com/exploit-database/exploitdb`        |
-| wkhtmltopdf      | sistema | `apt-get install wkhtmltopdf xvfb`                       |
-| SecLists         | git     | `git clone github.com/danielmiessler/SecLists`           |
-| Nuclei-templates | git     | `git clone github.com/projectdiscovery/nuclei-templates` |
-
-### Imágenes Docker de terceros
-
-| Imagen                                            | Versión   | Servicio                  |
-| ------------------------------------------------- | --------- | ------------------------- |
-| `python:3.11-slim-bookworm`                       | 3.11 slim | Base del backend          |
-| `node:20-alpine`                                  | 20 LTS    | Base del frontend         |
-| `redis:7-alpine`                                  | 7         | Base de datos de sesiones |
-| `ghcr.io/zaproxy/zaproxy:stable`                  | stable    | OWASP ZAP                 |
-| `metasploitframework/metasploit-framework:latest` | latest    | Metasploit                |
-| `bkimminich/juice-shop:v17.0.0`                   | 17.0.0    | Laboratorio Juice Shop    |
-| `ghcr.io/digininja/dvwa:latest`                   | latest    | Laboratorio DVWA          |
-| `mariadb:10.11`                                   | 10.11     | Base de datos de DVWA     |
-| `webgoat/webgoat:latest`                          | latest    | Laboratorio WebGoat       |
-
-### Frontend Node.js (`package.json`)
-
-| Paquete                 | Versión    | ¿Para qué?                                             |
-| ----------------------- | ---------- | ------------------------------------------------------ |
-| `next`                  | 16.2.9     | Framework React con enrutamiento                       |
-| `react`                 | 19.2.7     | Librería de interfaz de usuario                        |
-| `typescript`            | 5.4        | Tipado estático                                        |
-| `tailwindcss`           | 3.4        | Sistema de estilos                                     |
-| `@tanstack/react-query` | 5.28       | Peticiones HTTP y caché                                |
-| `react-hook-form`       | 7.51       | Manejo de formularios                                  |
-| `zod`                   | 3.22       | Validación de datos                                    |
-| `recharts`              | 2.12       | Gráficos y visualizaciones                             |
-| `lucide-react`          | 0.400      | Iconos SVG                                             |
-| `sonner`                | 1.4        | Notificaciones toast                                   |
-| `react-day-picker`      | **8.10.1** | Selector de fechas (versión 8, API v9 es incompatible) |
-
----
-
-_Documento actualizado a partir del código fuente real de PentaWark ._
-_Líneas de código verificadas: app.py (1.068) · orchestrator.py (1.234) · injection_scanner.py (1.720) · reporter.py (1.382) · scoring.py (565)_
-_PentaWark — Cybersecurity · Ethical Hacking · Digital Intelligence_
+**Fin del documento.** Para instalación y operación, consultar `GUIA_DESPLIEGUE_PentaWark.md`. Para los endpoints, consultar `api.md`.

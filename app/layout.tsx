@@ -32,14 +32,6 @@ export const metadata: Metadata = {
   ],
 
   authors: [{ name: 'PentaWark' }],
-  icons: {
-    icon: [
-      { url: '/icon-light-100x100.png', media: '(prefers-color-scheme: light)' },
-      { url: '/icon-dark-100x100.png',  media: '(prefers-color-scheme: dark)'  },
-      { url: '/icon.png',               type: 'image/png'                      },
-    ],
-    apple: '/apple-icon.png',
-  },
 }
 
 export const viewport: Viewport = {
