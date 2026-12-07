@@ -1,4 +1,4 @@
-# Entornos
+c# Entornos
 .env
 *.env
 .env.*
@@ -25,3 +25,6 @@ Thumbs.db
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Celery Beat runtime schedule
+server/celerybeat-schedule
