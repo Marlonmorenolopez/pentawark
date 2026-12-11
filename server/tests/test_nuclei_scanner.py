@@ -26,6 +26,7 @@ Ejecutar:
     cd server && python3 -m unittest tests.test_nuclei_scanner -v
 """
 
+import json
 import subprocess
 import sys
 import unittest
@@ -44,7 +45,7 @@ def _scanner(available=True):
     s.command = 'nuclei'
     s._available = available
     s._tpl_path = '/home/scanner/nuclei-templates'
-    s._nuclei_ver = '3.2.4'
+    s._nuclei_ver = '3.11.1'
     return s
 
 
@@ -142,6 +143,86 @@ class TestLegitimateSimulationPathsUnchanged(unittest.TestCase):
             result = _run_scan(scanner, run_side_effect=FileNotFoundError())
         mock_simulate.assert_called_once()
         self.assertEqual(result, [{'simulated': True}])
+
+
+
+
+class TestParseJsonlMatcherDeduplication(unittest.TestCase):
+    """Comprueba que Nuclei conserve matchers y evidencias distintas."""
+
+    def setUp(self):
+        self.scanner = _scanner()
+
+    def _record(self, matcher_name=None, extracted_results=None):
+        data = {
+            'template-id': 'http-missing-security-headers',
+            'info': {
+                'name': 'Missing Security Headers',
+                'severity': 'info',
+                'tags': ['misconfig'],
+            },
+            'matched-at': 'http://juice-shop:3000',
+        }
+        if matcher_name is not None:
+            data['matcher-name'] = matcher_name
+        if extracted_results is not None:
+            data['extracted-results'] = extracted_results
+        return json.dumps(data)
+
+    def test_eight_different_matchers_are_preserved(self):
+        matchers = [
+            'content-security-policy',
+            'permissions-policy',
+            'x-permitted-cross-domain-policies',
+            'referrer-policy',
+            'cross-origin-embedder-policy',
+            'cross-origin-opener-policy',
+            'cross-origin-resource-policy',
+            'strict-transport-security',
+        ]
+        raw = '\n'.join(self._record(m) for m in matchers)
+        findings = self.scanner._parse_jsonl(raw)
+
+        self.assertEqual(len(findings), 8)
+        self.assertEqual(
+            {f['matcher_name'] for f in findings},
+            set(matchers),
+        )
+        self.assertTrue(all(
+            f['template_id'] == 'http-missing-security-headers'
+            for f in findings
+        ))
+
+    def test_exact_duplicate_is_removed(self):
+        record = self._record(
+            'content-security-policy', ['Content-Security-Policy']
+        )
+        findings = self.scanner._parse_jsonl(record + '\n' + record)
+        self.assertEqual(len(findings), 1)
+
+    def test_different_extracted_results_are_preserved(self):
+        first = self._record(
+            'header-check', ['Content-Security-Policy']
+        )
+        second = self._record(
+            'header-check', ['Strict-Transport-Security']
+        )
+        findings = self.scanner._parse_jsonl(first + '\n' + second)
+
+        self.assertEqual(len(findings), 2)
+        self.assertEqual(
+            {tuple(f['extracted_results']) for f in findings},
+            {
+                ('Content-Security-Policy',),
+                ('Strict-Transport-Security',),
+            },
+        )
+
+    def test_legacy_jsonl_without_matcher_remains_compatible(self):
+        findings = self.scanner._parse_jsonl(self._record())
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]['matcher_name'], '')
+        self.assertEqual(findings[0]['extracted_results'], [])
 
 
 if __name__ == '__main__':

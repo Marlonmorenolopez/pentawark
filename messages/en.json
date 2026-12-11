@@ -210,6 +210,8 @@
     "threatIntelEmpty": "Digital Footprint was not enabled for this scan",
     "nucleiTitle": "Nuclei Findings",
     "nucleiDesc": "CVE vulnerabilities, misconfigurations and exposures detected by Nuclei templates",
+    "nucleiMatcherLabel": "Detection matcher",
+    "nucleiEvidenceLabel": "Evidence",
     "noNuclei": "No Nuclei findings",
     "noNucleiDetail": "Enable the tool in the scan configuration to detect known CVEs and misconfigurations.",
     "injectionTitle": "Injection Scanner",

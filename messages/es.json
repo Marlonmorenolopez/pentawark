@@ -210,6 +210,8 @@
     "threatIntelEmpty": "Huella Digital no fue activada en este escaneo",
     "nucleiTitle": "Hallazgos Nuclei",
     "nucleiDesc": "Vulnerabilidades CVE, misconfiguraciones y exposiciones detectadas por plantillas Nuclei",
+    "nucleiMatcherLabel": "Regla de detección",
+    "nucleiEvidenceLabel": "Evidencia",
     "noNuclei": "Sin hallazgos Nuclei",
     "noNucleiDetail": "Activa la herramienta en la configuración del escaneo para detectar CVEs y misconfiguraciones conocidas.",
     "injectionTitle": "Injection Scanner",

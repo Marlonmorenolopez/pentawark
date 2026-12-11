@@ -850,6 +850,39 @@ export function ResultsDashboard() {
                         )}
                       </div>
                       <p className="mt-0.5 break-words text-xs text-muted-foreground">{f.description}</p>
+
+                      {f.matcher_name && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium text-muted-foreground">
+                            {t('nucleiMatcherLabel')}:
+                          </span>
+                          <span className="rounded border border-[rgba(var(--cyber-accent-rgb),0.30)] bg-[rgba(var(--cyber-accent-rgb),0.08)] px-2 py-1 font-mono text-[10px] text-[var(--cyber-accent)]">
+                            {f.matcher_name}
+                          </span>
+                        </div>
+                      )}
+
+                      {Array.isArray(f.extracted_results) &&
+                        f.extracted_results.length > 0 && (
+                          <div className="mt-2">
+                            <p className="text-xs font-medium text-muted-foreground">
+                              {t('nucleiEvidenceLabel')}:
+                            </p>
+                            <ul className="mt-1 space-y-1">
+                              {f.extracted_results.map(
+                                (evidence: unknown, ei: number) => (
+                                  <li
+                                    key={`${ei}-${String(evidence)}`}
+                                    className="break-all rounded bg-muted/30 px-2 py-1 font-mono text-[10px] text-muted-foreground"
+                                  >
+                                    {String(evidence)}
+                                  </li>
+                                )
+                              )}
+                            </ul>
+                          </div>
+                        )}
+
                       {f.url && (
                         <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{f.url}</p>
                       )}

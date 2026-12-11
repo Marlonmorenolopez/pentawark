@@ -317,7 +317,29 @@ USER scanner
 
 # ── Wordlists propias del proyecto ──────────────────────────
 COPY --chown=scanner:scanner wordlists/ /app/wordlists/
+# ── Nuclei v3.11.1 (binario oficial verificado) — Fase 1 ─────
+# Reemplaza a la v3.2.4 compilada con "go install" más arriba.
+# Se instala al final para conservar las capas anteriores de Docker.
+
+USER root
+ARG NUCLEI_VERSION=3.11.1
+ARG NUCLEI_SHA256=ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6
+
+RUN rm -f /go/bin/nuclei /usr/local/bin/nuclei \
+    && curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+    -o /tmp/nuclei.zip \
+    "https://github.com/projectdiscovery/nuclei/releases/download/v${NUCLEI_VERSION}/nuclei_${NUCLEI_VERSION}_linux_amd64.zip" \
+    && echo "${NUCLEI_SHA256}  /tmp/nuclei.zip" | sha256sum -c - \
+    && unzip -q -o /tmp/nuclei.zip nuclei -d /usr/local/bin \
+    && chmod 755 /usr/local/bin/nuclei \
+    && rm /tmp/nuclei.zip \
+    && /usr/local/bin/nuclei -version
+
+USER scanner
+
 EXPOSE 5000
+
+
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=5 \
     CMD curl -f http://localhost:5000/api/health || exit 1
